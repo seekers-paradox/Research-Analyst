@@ -11,3 +11,7 @@ Sound effects:
 Cat meow by Kerzoven (opengameart.org), CC0. Squeak toy by bart (opengameart.org), CC0.
 Other effects and character voice blips: original.
 Music and effects were trimmed, crossfaded and mixed.
+
+Voices (voiced version):
+AI voices generated with Kokoro-82M (hexgrad/Kokoro-82M, Apache 2.0) via kokoro-onnx.
+Voices: Jay = am_puck, Tina = af_heart, Boss = bm_george, HR = af_sarah.
