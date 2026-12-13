@@ -33,43 +33,43 @@ BOOK = (352, 744)
 main = [
     dict(t=0.0, pose='sit_phone', emotion='happy', r_prop='phone', x=MX),
     dict(t=w(1, 'five'), pose='sit_phone', emotion='excited', dur=0.25),
-    dict(t=w(1, 'start'), pose='sit', r_sh=60, r_el=100, emotion='happy', dur=0.3),
-    dict(t=3.9, pose='sit_phone', emotion='happy', dur=0.4),
-    dict(t=5.2, pose='sit_slump', r_sh=40, r_el=122, emotion='bored', dur=0.8),
+    dict(t=w(1, 'start'), pose='sit_wave', emotion='happy', dur=0.3),
+    dict(t=3.95, pose='sit_phone', emotion='happy', dur=0.4),
+    dict(t=5.2, pose='sit_slump', emotion='bored', dur=0.8),
     dict(t=t_wait - 0.05, pose='shock', hop=True, emotion='surprised', dur=0.25),
-    dict(t=w(2, 'night') - 0.1, pose='panic', emotion='scared', dur=0.3),
-    dict(t=9.2, pose='idle', r_prop=None, face='right', emotion='confused', dur=0.4),
+    dict(t=w(2, 'night') - 0.1, pose='panic', r_ik=0, r_sh=112, r_el=38, r_hand='hold', emotion='scared', dur=0.3),
+    dict(t=9.2, pose='relaxed', r_prop=None, face='right', emotion='confused', dur=0.45),
     dict(t=w(3, 'two', 1) - 0.05, pose='shrug', emotion='surprised', dur=0.3),
-    dict(t=t_pick + 0.4, pose='think', emotion='thinking', dur=0.4),
-    dict(t=t_start + 0.3, pose='idle', emotion='determined', tilt=-6, dur=0.35),
-    dict(t=21.95, pose='sit', emotion='determined', dur=0.45),
-    dict(t=22.45, pose='sit', r_ik=1, r_target=BOOK, dur=0.3),
-    dict(t=22.75, r_prop='book', dur=0.15),
-    dict(t=23.15, pose='sit_read', r_ik=0, emotion='thinking', dur=0.35),
+    dict(t=t_pick + 0.4, pose='think', emotion='thinking', dur=0.45),
+    dict(t=t_start + 0.3, pose='yes', emotion='determined', dur=0.35),
+    dict(t=21.95, pose='sit', emotion='determined', dur=0.5),
+    dict(t=22.45, pose='sit', r_ik=1, r_target=BOOK, r_hand='open', dur=0.3),
+    dict(t=22.75, r_prop='book', r_hand='hold', dur=0.15),
+    dict(t=23.2, pose='sit_read', emotion='thinking', dur=0.4),
     dict(t=24.0, pose='sit_read', emotion='determined', dur=0.3),
     dict(t=t_wait2 - 0.05, pose='shock', emotion='surprised', hop=True, dur=0.22),
     dict(t=t_25 - 0.05, pose='celebrate', emotion='excited', dur=0.3),
     dict(t=t_trick + 0.2, pose='proud', emotion='proud', dur=0.35),
     dict(t=END + 0.2, pose='wave', emotion='happy', dur=0.35),
 ]
-character(0.0, main, MX, GROUND, R_, MAIN, speech=E.speech_of(speaker='main'), seed=1)
+character(0.0, main, MX, GROUND, R_, MAIN, speech=E.speech_of(speaker='main'), seed=1, seat_h=1.6 * R_)
 obj('book', 0, 22.75, BOOK[0] - 30, BOOK[1] - 10)
 
 friend = [
-    dict(t=8.4, pose='idle', emotion='happy', x=860),
-    dict(t=9.35, x=535, walk_dur=0.95),
+    dict(t=7.9, pose='idle', emotion='happy', x=860),
+    dict(t=9.35, x=535, walk_dur=1.45),
     dict(t=w(3, 'motivation'), pose='point', emotion='happy', dur=0.3),
-    dict(t=11.3, pose='idle', emotion='proud', tilt=-6, dur=0.4),
-    dict(t=w(3, 'one'), pose='point', r_sh=150, r_el=10, emotion='happy', dur=0.3),
-    dict(t=w(3, 'minutes', 2), pose='idle', emotion='happy', dur=0.35),
+    dict(t=11.3, pose='relaxed', emotion='proud', dur=0.4),
+    dict(t=w(3, 'one'), pose='point_up', emotion='happy', dur=0.3),
+    dict(t=w(3, 'minutes', 2), pose='present', emotion='happy', dur=0.35),
     dict(t=t_start, pose='fists', emotion='determined', dur=0.3),
-    dict(t=21.9, pose='idle', emotion='happy', dur=0.4),
+    dict(t=21.9, pose='hips', emotion='happy', dur=0.4),
     dict(t=t_wait2 + 0.4, pose='idle', emotion='surprised', dur=0.3),
     dict(t=t_trick, pose='proud', emotion='proud', dur=0.35),
-    dict(t=t_just, pose='point', r_sh=60, emotion='happy', dur=0.3),
+    dict(t=t_just, pose='point', emotion='happy', dur=0.3),
     dict(t=END + 0.35, pose='wave', emotion='happy', dur=0.35),
 ]
-character(8.4, friend, 860, GROUND + 8, R_, FRIEND, speech=E.speech_of(speaker='friend'), mirror=True, seed=4)
+character(7.9, friend, 860, GROUND + 8, R_, FRIEND, speech=E.speech_of(speaker='friend'), mirror=True, seed=4)
 
 # ---------------------------------------------------------------- overlays
 TASKS = ['LAUNDRY', 'EMAILS', 'STUDY', 'GYM', 'DISHES']

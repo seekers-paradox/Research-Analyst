@@ -26,6 +26,7 @@
 | file | what |
 |---|---|
 | `color_world.py` | Colour cartoon look: filled characters, sets (`living_room`, `bedroom`, with day/night sky), title cards, timer, checklist, end card, word-by-word captions in the safe zone, parallel render |
+| `toon.py` | **Cartoon character (default)**: bean torso with shoulders, neck, curved tapered limbs, mitten hands (open/fist/point/hold), big eyes and filled mouths. Asymmetric pose library with hands reaching body points (chin, cheeks, hips). Wind-up before moves, follow-through, idle sway, talk gestures, planted-feet walk. See `lib/toon_pose_sheet.png` |
 | `stickman_rig.py` | Acting rig: 25+ poses (incl. sit / read), 16 emotions, IK reaching, props, walk cycle, lip sync, hops |
 | `narrate_dialogue.py` | Multi-voice dialogue with Edge TTS, with word timings tagged by speaker |
 | `b9engine.py` | Whiteboard (B9) look and shared timing/camera |

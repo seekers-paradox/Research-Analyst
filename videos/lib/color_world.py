@@ -19,6 +19,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import b9engine as E
 from stickman_rig import Rig, Timeline, lerp, clamp, ease_back
 from b9_sketch_kit import layout_rounded_text, ease_in_out
+from toon import ToonRig, ToonTimeline
 
 R = 2                       # supersample
 FONT_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../assets/fonts/Fredoka.ttf')   # SIL OFL
@@ -235,9 +236,13 @@ class ColorRig(Rig):
             limb(d, p, L['hair_col'], 0.13 * r, ow * 0.8)
 
 
-def character(t_live, keys, x, ground, r, look, speech=(), mirror=False, seed=0, t_end=1e9):
-    tl = Timeline(keys, x, seed=seed, mirror=mirror, speech=speech)
-    ACTORS.append(dict(t0=t_live, t1=t_end, tl=tl, rig=ColorRig(r, look), ground=ground))
+def character(t_live, keys, x, ground, r, look, speech=(), mirror=False, seed=0, t_end=1e9, toon=True, seat_h=None):
+    if toon:
+        tl = ToonTimeline(keys, x, seed=seed, mirror=mirror, speech=speech)
+        rig = ToonRig(r, look, seat_h=seat_h)
+    else:                                   # the original stick-figure body
+        tl, rig = Timeline(keys, x, seed=seed, mirror=mirror, speech=speech), ColorRig(r, look)
+    ACTORS.append(dict(t0=t_live, t1=t_end, tl=tl, rig=rig, ground=ground, r=r, toon=toon))
     return tl
 
 
@@ -621,7 +626,7 @@ def frame(t):
         draw_object(d, o, t)
     for a in sorted(ACTORS, key=lambda a: a['ground']):
         if a['t0'] <= t < a['t1']:
-            s = a['tl'].state(t)
+            s = a['tl'].state(t, a['r']) if a.get('toon') else a['tl'].state(t)
             a['rig'].draw(d, s, s['x'], a['ground'])
     for o in OBJECTS:
         if o.get('front'):
