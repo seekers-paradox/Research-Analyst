@@ -1,0 +1,25 @@
+{
+ "slug": "SLUG",
+ "title": "TITLE",
+ "topic": "",
+ "cold_open_title": "Intro",
+ "voices": {"narrator": {"voice": "af_heart", "speed": 0.94}},
+ "music": [{"track": "bgm-easy-lemon", "from": "scene:title", "to": "end", "gain": 0.28}],
+ "end_card_text": ["Line one.", "Line two.", "Smaller closing line."],
+ "disclaimer": "Educational content, not medical or psychological advice.",
+ "sources": [],
+ "youtube": {"titles": [], "hook": "", "summary": "", "tags": [], "hashtags": [], "short_title": "", "category": "Education"},
+ "instagram": {"caption": "", "hashtags": []},
+ "thumbnail": {"at": "scene:ch1", "lines": ["BIG", "QUESTION", "HERE?"], "accent_line": 2, "sub": ""},
+ "teaser": {"title_lines": ["BIG", "QUESTION?"], "tagline": "the psychology, explained", "end_lines": ["Want the", "full story?"]},
+ "scenes": [
+  {"id": "cold", "setting": "bedroom", "ambience": "ticking",
+   "lines": [["pause", 0.8], ["narrator", "Hook question goes here?", "hook"], ["pause", 0.8]],
+   "elements": [{"type": "figure", "id": "hero", "x": 1020, "y": 712, "pose": "lie", "expr": "lonely", "heart": 0.4}]},
+  {"id": "title", "type": "title", "title_lines": ["BIG", "QUESTION?"], "duration": 3.4, "sfx": [[0, "static", 0.5], [0.15, "piano_low", 0.4]]},
+  {"id": "ch1", "chapter": "Chapter Name", "setting": "void", "setting_opts": {"spot": 760}, "tvoff": true,
+   "lines": [["pause", 0.4], ["narrator", "First point.", "p1"], ["pause", 2.5]],
+   "elements": [{"type": "figure", "id": "hero", "x": 760, "pose": [[0, "stand"], ["p1", "think"]], "expr": "neutral"},
+                {"type": "label", "title": "STUDY NAME", "sub": "Author, Year", "from": "p1"}]}
+ ]
+}
