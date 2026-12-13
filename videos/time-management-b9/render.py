@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw
 
 KIT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../stickman-video-director/skills/directing-stickman-videos/scripts')
 sys.path.insert(0, KIT)
-from b9_sketch_kit import (CANVAS_BG, INK, RED, GRAY, SerialPen, layout_rounded_text, make_circle,
+from b9_sketch_kit import (CANVAS_BG, INK, RED, GRAY, SerialPen, sample_organic, layout_rounded_text, make_circle,
                            arc_pts, ease_pen, ease_in_out, clamp, lerp, draw_handles, draw_cursor, draw_b9_caption)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -19,6 +19,9 @@ WORDS, CAPS, DUR = T['words'], T['captions'], T['duration']
 
 CUTS = {1: 0.0, 2: 7.9, 3: 22.1, 4: 35.3, 5: 47.4}
 STROKES, XFORM, UI, SFX, LATE = [], {}, [], [], []
+HIDE, ACTORS = {}, []          # gid -> time its draw-on strokes hand over to the live rig; live actors
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../lib'))
+from stickman_rig import Rig, Timeline
 
 
 def w(shot, token, nth=0):
@@ -152,6 +155,30 @@ def oval_bubble(pen, gid, cx, cy, rx, ry, tail_to, color=INK):
     pen.p(gid, [a, tail_to, b], speed=900, color=color, width=2.6)
 
 
+def hero(pen, gid, keys, x, ground, r=36, mirror=False, speed=2300, seed=0):
+    """Draw the main character on stroke by stroke, then hand over to the live acting rig."""
+    gid = f'{gid}{pen.scene}'
+    tl = Timeline(keys, x, seed=seed, mirror=mirror)
+    rig = Rig(r=r)
+    st = tl.state(pen.t)
+    st.update(eyes='dot', brows=None, mouth='smile', extras=(), blink=0.0)
+    ps = rig.paths(st, x, ground)
+    head, body, limbs, gl, face = ps[0], ps[1], ps[2:6], ps[6], ps[7:]
+    order = [head] + face + [body] + [limbs[0], limbs[2], limbs[1], limbs[3]] + [gl]
+    for pts, col, w in order:
+        pen.p(gid, pts, speed=speed if len(pts) > 3 else 1400, mind=0.035, color=col, width=w, wobble=0.45, lift=0.022)
+    HIDE[gid] = pen.t
+    ACTORS.append(dict(scene=pen.scene, t_live=pen.t, tl=tl, rig=rig, ground=ground))
+    return tl
+
+
+def draw_actor(d, a, t):
+    st = a['tl'].state(t)
+    for i, (pts, col, w) in enumerate(a['rig'].paths(st, st['x'], a['ground'])):
+        pts = sample_organic(pts, density=4.5, seed=i + 11, wobble=0.45) if len(pts) > 1 else pts
+        draw_stroke(d, dict(pts=pts, start=0, end=0, color=col, width=w), t)
+
+
 # ================= SCENES: "Where Did My Day Go?" =================
 CUTS = {1: 0.0, 2: 8.3, 3: 17.1, 4: 29.6, 5: 39.6, 6: 48.8}
 
@@ -217,7 +244,9 @@ def scene1():
     pen.p('clock', circle(C[0], C[1], 4, steps=10), mind=0.04, width=3)
     pen.text('lbl24', '24h', 915, 120, cap=40, color=RED)
     pen.at(w(1, 'everyone') - 0.2, 'you')
-    figure(pen, 'you', 330, 235, r=40, body=100, eyes=(6, -2))
+    hero(pen, 'you', [dict(t=0, pose='idle', emotion='neutral', look=(0.55, -0.1)),
+                      dict(t=w(1, 'vanish') + 0.05, pose='shock', emotion='surprised', hop=True, dur=0.2, look=(0.6, -0.1)),
+                      dict(t=w(1, 'anything'), pose='scratch', emotion='confused', dur=0.35)], 330, 495, r=38)
     # the day vanishes: hands whirl round
     s0, s1 = w(1, 'vanish') - 0.15, w(1, 'vanish') + 1.7
     XFORM['hands'] = lambda t: rot_about(C[0], C[1], math.radians(900) * ease_in_out(clamp((t - s0) / (s1 - s0))))
@@ -225,16 +254,17 @@ def scene1():
     pen.at(s0 + 0.15, 'whirl')
     pen.p('whirl', arc_pts(C[0], C[1], Rr + 22, Rr + 22, -70, -20, 12), mind=0.18, color=RED, width=2.6)
     pen.p('whirl', arc_pts(C[0], C[1], Rr + 22, Rr + 22, 110, 160, 12), mind=0.18, color=RED, width=2.6)
-    pen.at(w(1, 'matters') - 0.35, 'q')
-    pen.p('q', arc_pts(330, 150, 18, 18, 200, 420, 12), mind=0.14, width=3.2)
-    pen.p('q', line((330, 168), (330, 186)), mind=0.05, width=3.2)
-    pen.p('q', circle(330, 199, 2, steps=6), mind=0.04, width=3.6)
 
 
 def scene2():
     pen = Pen(STROKES, 2, CUTS[2] + 0.2)
+    hero(pen, 'you', [dict(t=0, pose='idle', emotion='neutral', look=(-0.4, -0.2)),
+                      dict(t=w(2, 'urgent'), pose='shock', emotion='scared', hop=True, dur=0.18, look=(-0.6, -0.3)),
+                      dict(t=w(2, 'important'), pose='think', emotion='thinking', dur=0.35, look=(0.6, 0.1)),
+                      dict(t=w(2, 'emails'), pose='panic', emotion='scared', dur=0.25),
+                      dict(t=w(2, 'eat') + 0.1, pose='reach', emotion='sad', dur=0.3, look=(0.7, 0.2)),
+                      dict(t=w(2, 'morning') + 0.7, pose='sad', emotion='sad', dur=0.5)], 640, 495, r=38)
     pen.text('h', 'Urgent vs important', 60, 45, cap=30, cps=20)
-    figure(pen, 'you', 640, 250, r=40, body=100, eyes=(-6, 0))
     pen.at(w(2, 'urgent') - 0.1, 'urgent')
     pen.p('shout', bumpy(400, 205, 95, 45, bumps=16, amp=0.22, spiky=True, steps=130), speed=1500, color=RED, width=2.6)
     pen.text('shout', 'URGENT!', 400, 192, cap=26, color=RED, center=True, cps=18)
@@ -260,6 +290,13 @@ def scene2():
 
 def scene3():
     pen = Pen(STROKES, 3, CUTS[3] + 0.2)
+    hero(pen, 'you', [dict(t=0, pose='idle', emotion='neutral', look=(0.5, 0.0)),
+                      dict(t=w(3, 'sort'), pose='think', emotion='thinking', dur=0.35),
+                      dict(t=w(3, 'do') + 0.1, pose='point', emotion='determined', dur=0.25),
+                      dict(t=w(3, 'schedule'), pose='proud', emotion='happy', dur=0.3),
+                      dict(t=w(3, 'delegate'), pose='shrug', emotion='neutral', dur=0.3),
+                      dict(t=w(3, 'delete') + 1.0, pose='celebrate', emotion='excited', hop=True, dur=0.22)],
+         1135, 470, r=30, mirror=True, seed=2)
     pen.text('h', 'Sort first', 60, 45, cap=30, cps=20)
     X0, X1, XM, Y0, Y1, YM = 470, 970, 720, 120, 480, 300
     pen.p('grid', line((XM, Y0), (XM, Y1)), speed=1500, width=2.8)
@@ -288,7 +325,6 @@ def scene3():
 
 def scene4():
     pen = Pen(STROKES, 4, CUTS[4] + 0.2)
-    pen.text('h', 'Big rocks first', 60, 45, cap=30, cps=20)
     JX = 640
 
     def jar(gid, cx, top, wd, ht, speed=1500):
@@ -301,11 +337,18 @@ def scene4():
     for gid, lab, rx, ry, a, b in rocks:
         pen.p(gid, bumpy(rx, ry, a, b, bumps=7, amp=0.08, steps=60), speed=1400, width=2.8)
         pen.text(gid, lab, rx, ry - 10, cap=19, center=True, cps=22)
+    hero(pen, 'you', [dict(t=0, pose='idle', emotion='neutral', look=(0.5, 0.0)),
+                      dict(t=w(4, 'sand'), pose='think', emotion='thinking', dur=0.35, look=(0.8, 0.2)),
+                      dict(t=w(4, 'never'), pose='fists', emotion='frustrated', dur=0.25),
+                      dict(t=w(4, 'rocks', 2), pose='point', emotion='determined', dur=0.25),
+                      dict(t=w(4, 'flows'), pose='celebrate', emotion='excited', hop=True, dur=0.22),
+                      dict(t=w(4, 'them') + 1.0, pose='proud', emotion='proud', dur=0.35)],
+         1190, 500, r=30, mirror=True, seed=4)
     # the wrong way: small jar full of sand, rock won't fit
     pen.at(w(4, 'fill') - 0.1, 'sandjar')
     jar('sjar', 240, 240, 130, 220, speed=1700)
-    for k in range(6):
-        y = 440 - k * 32
+    for k in range(4):
+        y = 436 - k * 40
         pen.p('sand', wave(185, y, 295, y, amp=3, n=4, steps=24), mind=0.07, lift=0.02, color=GRAY, width=2.0)
     pen.p('srock', bumpy(240, 196, 46, 30, bumps=7, amp=0.08, steps=50), mind=0.14, width=2.6)
     pen.p('srock', line((195, 160), (285, 232)), mind=0.1, color=RED, width=3)
@@ -322,11 +365,18 @@ def scene4():
         y = 212 + k * 16
         pen.p('sand2', wave(560, y, 722, y, amp=2.5, n=5, steps=26), mind=0.07, lift=0.02, color=GRAY, width=1.9)
     pen.text('lbl', 'small stuff fits', JX, 512, cap=20, color=GRAY, center=True, cps=22)
+    pen.text('h', 'Big rocks first', 60, 45, cap=30, cps=20)
 
 
 def scene5():
     pen = Pen(STROKES, 5, CUTS[5] + 0.2)
-    pen.text('h', 'Protect it', 60, 45, cap=30, cps=20)
+    hero(pen, 'you', [dict(t=0, pose='idle', emotion='neutral', look=(0.5, 0.0)),
+                      dict(t=w(5, 'time') + 0.1, pose='fists', emotion='determined', dur=0.25),
+                      dict(t=w(5, 'block'), pose='point', emotion='determined', dur=0.25),
+                      dict(t=w(5, 'silence'), pose='angry', emotion='angry', dur=0.25, look=(0.8, 0.1)),
+                      dict(t=w(5, 'work'), pose='hold', emotion='thinking', dur=0.3, look=(0.3, 0.5)),
+                      dict(t=w(5, 'rings') + 0.05, pose='celebrate', emotion='excited', hop=True, dur=0.2)],
+         215, 495, r=34, seed=6)
     CX, CY, CW, CH = 420, 105, 250, 400
     pen.p('cal', rect(CX, CY, CW, CH), speed=2400, width=2.8)
     pen.p('cal', line((CX, CY + 45), (CX + CW, CY + 45)), speed=2400, width=2.4)
@@ -359,6 +409,7 @@ def scene5():
     pen.p('timer', rect(tx - 10, ty - 66, 20, 12), mind=0.08, width=2.6)
     pen.p('timer', line((tx, ty), (tx + 26, ty - 26)), mind=0.07, width=3)
     pen.text('timer', '1 thing', tx, ty + 64, cap=20, center=True, cps=20)
+    pen.text('h', 'Protect it', 60, 45, cap=30, cps=20)
     pen.at(w(5, 'rings') - 0.05, 'ding')
     SFX.append(('ding', pen.t, 0.4))
     for a in (-60, -35, -10):
@@ -371,6 +422,11 @@ def scene5():
 
 def scene6():
     pen = Pen(STROKES, 6, CUTS[6] + 0.2)
+    hero(pen, 'you', [dict(t=0, pose='idle', emotion='neutral', look=(-0.4, -0.2)),
+                      dict(t=w(6, 'doing'), pose='shrug', emotion='bored', dur=0.3),
+                      dict(t=w(6, 'what'), pose='proud', emotion='proud', dur=0.3),
+                      dict(t=w(6, 'first') + 1.8, pose='wave', emotion='happy', dur=0.35)],
+         1170, 520, r=34, mirror=True, seed=8)
     pen.at(w(6, 'doing') - 0.4, 'more')
     x, tw = pen.text('more', 'doing more', 640, 105, cap=34, color=GRAY, center=True, cps=18)
     pen.p('more', line((x - 10, 128), (x + tw + 10, 120)), mind=0.18, color=RED, width=3.2)
@@ -456,7 +512,7 @@ def scene_at(t):
 
 def frames(times, sink):
     cur, base, committed = None, None, set()
-    dyn = set(XFORM)
+    dyn = set(XFORM) | set(HIDE)
     for t in times:
         sid = scene_at(t)
         if sid != cur:
@@ -473,10 +529,15 @@ def frames(times, sink):
         for s in STROKES:
             if s['scene'] != sid or s['start'] >= t:
                 continue
+            if s['gid'] in HIDE and t >= HIDE[s['gid']]:
+                continue
             if s['gid'] in dyn:
-                draw_stroke(d, s, t, XFORM[s['gid']](t))
+                draw_stroke(d, s, t, XFORM[s['gid']](t) if s['gid'] in XFORM else None)
             elif s['end'] > t:
                 draw_stroke(d, s, t)
+        for a_ in ACTORS:
+            if a_['scene'] == sid and t >= a_['t_live']:
+                draw_actor(d, a_, t)
         for u in UI:
             if u['scene'] == sid and u['start'] <= t < u['end']:
                 if t >= u['sel_from']:
@@ -503,7 +564,7 @@ if __name__ == '__main__':
         # render from scene start so base layer is complete
         for tt in ts:
             s0 = CUTS[scene_at(tt)]
-            seq = [s0 + i / FPS for i in range(int((tt - s0) * FPS))] + [tt]
+            seq = [tt]
             keep = {}
             frames(seq, lambda t, im: keep.__setitem__('im', im))
             p = os.path.join(HERE, f'out/frame_{tt:05.2f}.png')

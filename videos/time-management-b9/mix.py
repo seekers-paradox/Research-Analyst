@@ -17,7 +17,7 @@ for i, (kind, t, vol) in enumerate(sfx):
     ms = int(t * 1000)
     fl.append(f'[{3+i}:a]aresample=48000,aformat=channel_layouts=mono,volume={vol},adelay={ms}[s{i}]')
     labels.append(f'[s{i}]')
-fl.append(''.join(labels) + f'amix=inputs={len(labels)}:normalize=0:duration=first,alimiter=limit=0.95[a]')
+fl.append(''.join(labels) + f'amix=inputs={len(labels)}:normalize=0:duration=first,loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[a]')
 subprocess.run(['ffmpeg', '-v', 'error', '-y', *ins, '-filter_complex', ';'.join(fl), '-map', '0:v', '-map', '[a]',
-                '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-ac', '2', '-t', str(t_end), '-movflags', '+faststart', out], check=True)
+                '-dn', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-ac', '2', '-t', str(t_end), '-movflags', '+faststart', out], check=True)
 print('wrote', out, 'sfx', len(sfx))
