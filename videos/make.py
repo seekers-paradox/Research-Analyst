@@ -103,6 +103,11 @@ def step_qa(P, S):
     dur = float(pr['format']['duration'])
     lufs, tp = loudness(out)
     ev = json.load(open(os.path.join(P, 'events.json')))
+    # motion check (lib/motion_qa.py): hand paths, elbow pops, crossed arms, body snaps, walk arms, foot slide
+    mq = subprocess.run([sys.executable, os.path.join(VIDEOS, 'lib/motion_qa.py'), P, '--sheet'],
+                        capture_output=True, text=True)
+    print(mq.stdout.rstrip())
+    motion = json.load(open(os.path.join(P, 'out/motion_qa.json')))
     checks = {
         'vertical_1080x1920': (v['width'], v['height']) == (1080, 1920),
         'fps_30': v['r_frame_rate'] == '30/1',
@@ -112,8 +117,9 @@ def step_qa(P, S):
         'true_peak_below_-1dB': tp <= -1.0,
         'hook_text_in_first_second': any(k in ('pop',) and t < 1.0 for k, t, _ in ev.get('sfx', [])),
         'music_credit_found': music_credit(S.get('music', 'bgm-fluffing-a-duck')) is not None,
+        'motion_check_clean': motion['passed'],
     }
-    rep = dict(file=os.path.basename(out), duration=round(dur, 2), lufs=lufs, true_peak=tp, checks=checks,
+    rep = dict(file=os.path.basename(out), duration=round(dur, 2), lufs=lufs, true_peak=tp, checks=checks, motion_flags=motion['flags'],
                passed=all(checks.values()))
     json.dump(rep, open(os.path.join(P, 'out/qa.json'), 'w'), indent=1)
     for k, ok in checks.items():

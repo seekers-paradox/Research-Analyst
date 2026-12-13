@@ -470,28 +470,52 @@ class ToonRig:
                 J[f'{side}_el'], J[f'{side}_hand'] = e0, h0
                 continue
             he = (h0[0] - sh_p[0], h0[1] - sh_p[1])
-            ee = (e0[0] - sh_p[0], e0[1] - sh_p[1])
             for p, u in chain[1:]:
                 e1, h1 = self.arm_eval(p, side, sh_p, J, f, add)
                 he = (lerp(he[0], h1[0] - sh_p[0], u), lerp(he[1], h1[1] - sh_p[1], u))
-                ee = (lerp(ee[0], e1[0] - sh_p[0], u), lerp(ee[1], e1[1] - sh_p[1], u))
             tgt = (sh_p[0] + he[0], sh_p[1] + he[1])
-            hint = (sh_p[0] + ee[0], sh_p[1] + ee[1])
-            best = None
-            for bend in (-1, 1):
-                e2, h2 = two_bone(sh_p, tgt, self.upper, self.fore, bend=bend)
-                dd = (e2[0] - hint[0]) ** 2 + (e2[1] - hint[1]) ** 2
-                if best is None or dd < best[0]:
-                    best = (dd, e2, h2)
-            J[f'{side}_el'], J[f'{side}_hand'] = best[1], best[2]
+            # elbow direction (from the shoulder) turns at an even angular rate between the start and end elbows,
+            # the short way round: continuous by construction, so it can never pop to the other side mid-move
+            ang = math.atan2(e0[1] - sh_p[1], e0[0] - sh_p[0])
+            for p, u in chain[1:]:
+                e1, _h1 = self.arm_eval(p, side, sh_p, J, f, add)
+                a1 = math.atan2(e1[1] - sh_p[1], e1[0] - sh_p[0])
+                d = (a1 - ang + math.pi) % (2 * math.pi) - math.pi
+                ang += d * u
+            el = (sh_p[0] + math.cos(ang) * self.upper, sh_p[1] + math.sin(ang) * self.upper)
+            J[f'{side}_el'], J[f'{side}_hand'] = el, tgt
         return J
+
+    def solve_natural(self, sh_p, tgt, side, J):
+        """Two-bone IK choosing the elbow a person would use: away from the body's centre line, and downward."""
+        out = -1 if side == 'l' else 1
+        cx = J['chest'][0]
+        best = None
+        for bend in (-1, 1):
+            e, h = two_bone(sh_p, tgt, self.upper, self.fore, bend=bend)
+            score = (e[0] - cx) * out + 0.6 * (e[1] - sh_p[1])
+            if best is None or score > best[0]:
+                best = (score, e, h)
+        return best[1], best[2]
 
     def arm_eval(self, p, side, sh_p, J, f, add):
         """Elbow + hand for one arm pose: IK to a body point / world point, else FK from angles (+ additive layers)."""
         if p.get('ik', 0) > 0.5 and (p.get('to') or p.get('target')):
-            tp = self.body_point(p['to'], J, f) if p.get('to') else p['target']
-            bend = (1 if side == 'l' else -1) * self.bend_sign(p.get('to'), side)
-            return two_bone(sh_p, tp, self.upper, self.fore, bend=bend)
+            def reachable(tp):   # a target almost on the shoulder makes the elbow spin: keep it a forearm away, in front
+                dx, dy = tp[0] - sh_p[0], tp[1] - sh_p[1]
+                m, lo = math.hypot(dx, dy), 0.55 * (self.upper + self.fore)
+                if m >= lo:
+                    return tp
+                if m < 1e-6:
+                    dx, dy, m = f, 0.0, 1.0
+                return (sh_p[0] + dx / m * lo, sh_p[1] + dy / m * lo)
+            if p.get('to') in ('book_l', 'book_r', 'phone_low'):  # hands in front of the belly: elbows out and down
+                return self.solve_natural(sh_p, reachable(self.body_point(p['to'], J, f)), side, J)
+            if p.get('to'):                                  # body points: fixed, hand-tuned elbow side (stable in holds)
+                tp = reachable(self.body_point(p['to'], J, f))
+                bend = (1 if side == 'l' else -1) * self.bend_sign(p['to'], side)
+                return two_bone(sh_p, tp, self.upper, self.fore, bend=bend)
+            return self.solve_natural(sh_p, reachable(p['target']), side, J)
         a1 = p['sh'] + add[0]
         a2 = a1 + p['el'] + add[1]
         e = (sh_p[0] + D(a1)[0] * self.upper, sh_p[1] + D(a1)[1] * self.upper)
@@ -513,7 +537,7 @@ class ToonRig:
             'cheek_r': (hx + 0.92 * r * f, hy + 0.32 * r),
             'hip_l': (px - 0.52 * r * f, py - 0.14 * r),
             'hip_r': (px + 0.52 * r * f, py - 0.14 * r),
-            'phone_view': (hx + 0.62 * r * f, hy + 1.32 * r),
+            'phone_view': (hx + 0.95 * r * f, hy + 1.12 * r),
             'phone_low': (cx + 0.55 * r * f, cy + 0.85 * r),
             'book_r': (cx + 0.36 * r * f, cy + 0.72 * r),
             'book_l': (cx - 0.18 * r * f, cy + 0.78 * r),

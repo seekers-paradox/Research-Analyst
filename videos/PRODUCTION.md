@@ -21,12 +21,13 @@
 - Loudness of −14 LUFS ±1.5 (YouTube's reference) and true peak ≤ −1 dBFS.
 - Music ducks automatically under speech (sidechain).
 - Credit text for the music is found and written into the description.
+- **Motion check** (`lib/motion_qa.py`, run by the QA step): samples every cartoon character at 30 fps and flags hand detours, hands starting the wrong way, hand jumps, elbow pops, crossed forearms, body snaps, walk arms swinging in step, and sliding feet. It writes `out/motion_qa.json`, plus `out/motion_flags.png` (5 frames around each flag) when something is flagged. Run it alone while blocking out poses: `python3 videos/lib/motion_qa.py videos/short02-<topic> --sheet`. Fix flags by lengthening `dur` on big moves, or by adding an in-between key. Don't loosen the thresholds.
 
 ## Building blocks (`videos/lib`)
 | file | what |
 |---|---|
 | `color_world.py` | Colour cartoon look: filled characters, sets (`living_room`, `bedroom`, with day/night sky), title cards, timer, checklist, end card, word-by-word captions in the safe zone, parallel render |
-| `toon.py` | **Cartoon character (default)**: bean torso with shoulders, neck, curved tapered limbs, mitten hands (open/fist/point/hold), big eyes and filled mouths. Asymmetric pose library with hands reaching body points (chin, cheeks, hips). Wind-up before moves, follow-through, idle sway, talk gestures, planted-feet walk. See `lib/toon_pose_sheet.png` |
+| `toon.py` | **Cartoon character (default)**: bean torso with shoulders, neck, curved tapered limbs, mitten hands (open/fist/point/hold), big eyes and filled mouths. Asymmetric pose library with hands reaching body points (chin, cheeks, hips). Hands travel in straight lines while elbows turn smoothly to their new side (outward and downward for hands in front of the body), follow-through, idle sway, talk gestures, planted-feet walk. See `lib/toon_pose_sheet.png` |
 | `stickman_rig.py` | Acting rig: 25+ poses (incl. sit / read), 16 emotions, IK reaching, props, walk cycle, lip sync, hops |
 | `narrate_dialogue.py` | Multi-voice dialogue with Edge TTS, with word timings tagged by speaker |
 | `b9engine.py` | Whiteboard (B9) look and shared timing/camera |
