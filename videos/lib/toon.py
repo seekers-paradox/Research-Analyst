@@ -96,9 +96,22 @@ def bump(t, a, rise=0.07, fall=0.32):
 
 
 # ------------------------------------------------------------------ timeline
+def ease_settle(u, s=0.9):
+    """Slow-in, then a small overshoot settle.  No backwards wind-up (that read as hands moving the wrong way)."""
+    u = clamp(u)
+    v = u * u * (3 - 2 * u) * 0.45 + u * 0.55
+    v -= 1
+    return v * v * ((s + 1) * v + s) + 1
+
+
+ARM_KEYS = ('sh', 'el', 'ik', 'to', 'target', 'hand')
+
+
 class ToonTimeline:
-    """keys: dict(t=, pose=, emotion=, dur=0.35, x=, walk_dur=, face=, hop=True, r_target=(x,y), r_prop=, **pose overrides)."""
-    STICKY = ('l_target', 'r_target', 'l_prop', 'r_prop')
+    """keys: dict(t=, pose=, emotion=, dur=0.35, x=, walk_dur=, face=, hop=True, r_target=(x,y), r_prop=, **pose overrides).
+    A key without `pose` keeps the previous key's pose (only its overrides change).
+    Arms are blended in *hand position* space by the rig (hand travels straight to its new place, elbow follows),
+    never by interpolating joint angles."""
 
     def __init__(self, keys, x0, seed=0, mirror=False, speech=(), stride=None):
         self.keys = sorted(keys, key=lambda k: k['t'])
@@ -106,53 +119,73 @@ class ToonTimeline:
         self.speech = sorted(speech)
         self.stride = stride
         self.blinks = [1.1 + i * 2.9 + ((i * 7 + seed) % 5) * 0.41 for i in range(80)]
+        # resolve every key to a full pose (inheriting the previous pose when none is named)
+        self.res, prev, props = [], None, {}
+        tgt = {'l': None, 'r': None}
+        for k in self.keys:
+            p = tpose(k['pose']) if ('pose' in k or prev is None) else dict(prev)
+            for kk, v in k.items():
+                if kk in TBASE or kk in TSTR:
+                    p[kk] = v
+            for side in 'lr':
+                if f'{side}_target' in k:
+                    tgt[side] = k[f'{side}_target']
+                if 'pose' in k and f'{side}_target' not in k and f'{side}_ik' not in k:
+                    tgt[side] = None
+                p[f'{side}_target'] = tgt[side] if p[f'{side}_ik'] > 0.5 else None
+                if f'{side}_prop' in k:
+                    props[side] = k[f'{side}_prop']
+                p[f'{side}_prop'] = props.get(side)
+            self.res.append(p)
+            prev = p
 
-    def _pose(self, k):
-        p = tpose(k.get('pose', 'idle'))
-        for kk, v in k.items():
-            if kk in TBASE or kk in TSTR:
-                p[kk] = v
-        return p
-
-    def _mix(self, t):
-        ks = self.keys
-        cur = self._pose(ks[0])
-        emo = EMOTIONS[ks[0].get('emotion', 'neutral')]
-        sticky = {k: ks[0][k] for k in self.STICKY if k in ks[0]}
-        for k in ks[1:]:
+    def _chain(self, t):
+        """Base pose + list of (pose, u) transitions in progress at time t (handles overlapping keys)."""
+        i0 = 0
+        for i, k in enumerate(self.keys):
+            if t >= k['t']:
+                i0 = i
+        chain = []
+        for i in range(i0 + 1, len(self.keys)):
+            k = self.keys[i]
             dur = k.get('dur', 0.35)
             if t < k['t'] - dur:
                 break
-            u = (t - (k['t'] - dur)) / dur
-            nxt = self._pose(k)
-            if u < 1:
-                e = ease_io_back(u)
-                m = dict(cur)
-                for a in ANG:
-                    m[a] = lerp(cur[a], nxt[a], e)
-                m['look'] = (lerp(cur['look'][0], nxt['look'][0], clamp(u)), lerp(cur['look'][1], nxt['look'][1], clamp(u)))
-                for side in 'lr':                       # body target: keep the old one while letting go
-                    m[f'{side}_to'] = nxt[f'{side}_to'] if nxt[f'{side}_ik'] > 0.5 else cur[f'{side}_to']
-                    m[f'{side}_to_prev'] = cur[f'{side}_to'] if cur[f'{side}_ik'] > 0.5 and nxt[f'{side}_ik'] > 0.5 else None
-                    m[f'{side}_to_u'] = ease_io_back(u)
-                    m[f'{side}_hand'] = nxt[f'{side}_hand'] if u >= 0.45 else cur[f'{side}_hand']
-                cur = m
-            else:
-                cur = nxt
-            for sk in self.STICKY:
-                if sk in k:
-                    if sk.endswith('target') and sticky.get(sk) and k[sk] and u < 1:
-                        a0, a1 = sticky[sk], k[sk]
-                        sticky[sk + '_next'] = (lerp(a0[0], a1[0], clamp(u)), lerp(a0[1], a1[1], clamp(u)))
-                    elif u >= 0.5 or sk.endswith('target'):
-                        sticky[sk] = k[sk]
-                        sticky.pop(sk + '_next', None)
+            chain.append((self.res[i], (t - (k['t'] - dur)) / dur, k))
+        # transitions that started before i0 finished are already complete at t >= k['t']
+        return self.res[i0], chain, i0
+
+    def _mix(self, t):
+        base, chain, i0 = self._chain(t)
+        cur = dict(base)
+        emo_key = None
+        for k in self.keys[:i0 + 1]:
+            if 'emotion' in k:
+                emo_key = k['emotion']
+        for p, u, k in chain:
+            e = ease_settle(u)
+            m = dict(cur)
+            for a in ANG:
+                m[a] = lerp(cur[a], p[a], e)
+            m['look'] = (lerp(cur['look'][0], p['look'][0], clamp(u)), lerp(cur['look'][1], p['look'][1], clamp(u)))
+            for side in 'lr':
+                m[f'{side}_hand'] = p[f'{side}_hand'] if u >= 0.45 else cur[f'{side}_hand']
+                m[f'{side}_prop'] = p[f'{side}_prop'] if u >= 0.5 else cur[f'{side}_prop']
+                m[f'{side}_to'] = p[f'{side}_to'] if u >= 0.5 else cur[f'{side}_to']
+            cur = m
             if u >= 0.4 and 'emotion' in k:
-                emo = EMOTIONS[k['emotion']]
-        for sk in self.STICKY:
-            if sk in sticky:
-                cur[sk] = sticky.get(sk + '_next', sticky[sk])
-        return cur, emo
+                emo_key = k['emotion']
+        return cur, EMOTIONS[emo_key or 'neutral']
+
+    def _arms(self, t):
+        base, chain, _ = self._chain(t)
+        out = {}
+        for side in 'lr':
+            arm = [{a: base[f'{side}_{a}'] for a in ARM_KEYS}]
+            for p, u, _k in chain:
+                arm.append(({a: p[f'{side}_{a}'] for a in ARM_KEYS}, ease_settle(u)))
+            out[side] = arm
+        return out
 
     def x_at(self, t):
         x = self.keys[0].get('x', self.x0)
@@ -164,7 +197,7 @@ class ToonTimeline:
             if t < t0:
                 break
             u = clamp((t - t0) / dur)
-            uu = u * u * (3 - 2 * u) * 0.25 + u * 0.75          # gentle start/stop
+            uu = u * u * (3 - 2 * u) * 0.25 + u * 0.75
             x = lerp(x, k['x'], uu)
             if u < 1:
                 break
@@ -172,13 +205,9 @@ class ToonTimeline:
 
     def state(self, t, r=60):
         s, emo = self._mix(t)
-        lag, _ = self._mix(t - 0.07)                            # follow-through: arms trail the body
-        for a in ('l_sh', 'l_el', 'r_sh', 'r_el'):
-            s[a] = lerp(s[a], lag[a], 0.6)
         s.update(emo)
         s['_t'] = t
         s['x'] = self.x_at(t)
-        # facing
         f = self.face0
         for k in self.keys:
             if k['t'] - k.get('dur', 0.35) > t:
@@ -189,33 +218,22 @@ class ToonTimeline:
         if abs(vx) > 8:
             f = 1 if vx > 0 else -1
         s['face'], s['vx'] = f, vx
-        # moving hold: weight sway, breathing, head drift
+        s['arms'] = self._arms(t - 0.05)                       # arms trail the body slightly (follow-through)
+        add = {'l': [0.0, 0.0], 'r': [0.0, 0.0]}               # additive FK offsets (authored space)
         sd = self.seed
         s['sway'] = 0.05 * math.sin(t * 1.7 + sd) * (1 - s['seat'])
         br = math.sin(t * 2 * math.pi / 3.3 + sd)
         s['breath'] = br
         s['tilt'] += 1.8 * math.sin(t * 1.1 + sd * 2)
-        s['l_sh'] += 2.5 * br
-        s['r_sh'] -= 2.5 * br
-        s['l_el'] += 3 * math.sin(t * 1.3 + sd)
-        s['r_el'] -= 3 * math.sin(t * 1.5 + sd + 1)
-        # walk (planted feet are solved in the rig from walk_s / walk_w)
+        add['l'][0] += 2.5 * br
+        add['r'][0] -= 2.5 * br
+        add['l'][1] += 3 * math.sin(t * 1.3 + sd)
+        add['r'][1] -= 3 * math.sin(t * 1.5 + sd + 1)
         wk = clamp(abs(vx) / 60) * (1 - clamp(s['seat']))
         s['walk_w'], s['walk_s'] = wk, s['x'] * f
         if wk > 0.01:
-            stride = self.stride or 1.25 * r
-            ph = s['x'] / stride * math.pi * 2
-            if s['r_ik'] < 0.5 and not s.get('r_prop'):
-                s['r_sh'] = lerp(s['r_sh'], 6 + 24 * math.sin(ph), wk)
-                s['r_el'] = lerp(s['r_el'], -18, wk)
-            if s['l_ik'] < 0.5 and not s.get('l_prop'):
-                s['l_sh'] = lerp(s['l_sh'], -6 + 24 * math.sin(ph), wk)
-                s['l_el'] = lerp(s['l_el'], 18, wk)
             s['lean'] += 5 * wk
-            s['tilt'] += 2 * wk * math.sin(ph * 2)
-        # blinks
         s['blink'] = 1.0 if any(b <= t < b + 0.11 for b in self.blinks) else 0.0
-        # talking: lip sync + gestures on stressed (longer) words + nods
         s['talk'] = 0.0
         g = 0.0
         for i, (a, b) in enumerate(self.speech):
@@ -227,26 +245,24 @@ class ToonTimeline:
         if g > 0:
             s['tilt'] += -4 * g
             s['nod'] = g
-            if s['gest'] > 0.5 and s['r_ik'] < 0.5 and not s.get('r_prop'):
-                s['r_sh'] += 30 * g
-                s['r_el'] += -42 * g
-                s['r_hand'] = 'open'
-            if s['gest'] > 0.5 and s['l_ik'] < 0.5 and not s.get('l_prop'):
-                s['l_sh'] -= 8 * g
-        # cycles
+            if s['gest'] > 0.5:                                  # open-palm beat gesture: forearm lifts up and out
+                add['r'][0] += 16 * g
+                add['r'][1] += 58 * g
+                add['l'][0] -= 6 * g
+                s['gesture'] = g
         if s['wave'] > 0.01:
-            s['r_el'] += s['wave'] * 26 * math.sin(t * 2 * math.pi * 2.2)
+            add['r'][1] += s['wave'] * 26 * math.sin(t * 2 * math.pi * 2.2)
         if s['flail'] > 0.01:
             s['shake_dx'] = s['flail'] * 3 * math.sin(t * 2 * math.pi * 7)
         if s['bounce'] > 0.01:
             ph = (t * 2.3) % 1.0
             s['hop'] += s['bounce'] * 0.38 * r * math.sin(ph * math.pi)
             s['squash'] += s['bounce'] * (0.45 if ph < 0.08 or ph > 0.92 else -0.2 * math.sin(ph * math.pi))
-            s['r_sh'] += 10 * s['bounce'] * math.sin(ph * 2 * math.pi)
-            s['l_sh'] -= 10 * s['bounce'] * math.sin(ph * 2 * math.pi)
+            add['r'][0] += 10 * s['bounce'] * math.sin(ph * 2 * math.pi)
+            add['l'][0] -= 10 * s['bounce'] * math.sin(ph * 2 * math.pi)
         if s['shake'] > 0.01:
             s['shake_dx'] = s.get('shake_dx', 0.0) + s['shake'] * 1.6 * math.sin(t * 2 * math.pi * 9)
-        for k in self.keys:                                       # one-shot hops: crouch, stretch, land squash
+        for k in self.keys:
             if k.get('hop'):
                 dt = t - k['t']
                 if -0.16 <= dt < 0:
@@ -256,16 +272,30 @@ class ToonTimeline:
                     s['squash'] -= 0.4 * math.sin(dt / 0.4 * math.pi)
                 elif 0.4 <= dt < 0.54:
                     s['squash'] += 0.5 * math.sin((dt - 0.4) / 0.14 * math.pi)
-        # mirror (authored facing right)
+        s['add'] = add
+        # mirror (authored facing right): swap sides and negate angles
         if f < 0:
-            for j in ('sh', 'el', 'hip', 'kn'):
+            for j in ('hip', 'kn'):
                 a_, b_ = s[f'l_{j}'], s[f'r_{j}']
                 s[f'l_{j}'], s[f'r_{j}'] = -b_, -a_
-            for j in ('ik', 'target', 'prop', 'hand', 'to', 'to_prev', 'to_u'):
-                a_, b_ = s.get(f'l_{j}'), s.get(f'r_{j}')
-                s[f'l_{j}'], s[f'r_{j}'] = b_, a_
+            for j in ('hand', 'prop', 'to', 'ik'):
+                s[f'l_{j}'], s[f'r_{j}'] = s.get(f'r_{j}'), s.get(f'l_{j}')
+
+            def flip(p):
+                q = dict(p)
+                q['sh'], q['el'] = -p['sh'], -p['el']
+                return q
+            arms = s['arms']
+            s['arms'] = {'l': [flip(arms['r'][0])] + [(flip(p), u) for p, u in arms['r'][1:]],
+                         'r': [flip(arms['l'][0])] + [(flip(p), u) for p, u in arms['l'][1:]]}
+            s['add'] = {'l': [-add['r'][0], -add['r'][1]], 'r': [-add['l'][0], -add['l'][1]]}
             s['lean'], s['tilt'] = -s['lean'], -s['tilt']
             s['look'] = (-s['look'][0], s['look'][1])
+        # the latest arm targets (for drawing two-handed props)
+        for side in 'lr':
+            last = s['arms'][side][-1]
+            last = last[0] if isinstance(last, tuple) else last
+            s[f'{side}_to_final'], s[f'{side}_ik_final'] = last['to'], last['ik']
         return s
 
 
@@ -423,35 +453,49 @@ class ToonRig:
         nod = s.get('nod', 0.0) * 0.05 * r
         J['head'] = (chest[0] + hx * (0.2 * r + 0.98 * r), chest[1] + hy * (0.2 * r + 0.98 * r) + nod)
         J['head_ang'] = hd
-        # arms
+        # arms: each pose in the blend chain is resolved to a hand + elbow position (FK or IK);
+        # in transitions the hand moves straight between them and the elbow is re-solved (no flinging)
+        wk = s.get('walk_w', 0.0)
+        ph = 2 * math.pi * s.get('walk_s', 0.0) / (1.25 * r)
         for side, sgn in (('l', -1), ('r', 1)):
             sh_p = J[f'{side}_sh']
-            a1 = s[f'{side}_sh']
-            a2 = a1 + s[f'{side}_el']
-            e = (sh_p[0] + D(a1)[0] * self.upper, sh_p[1] + D(a1)[1] * self.upper)
-            h = (e[0] + D(a2)[0] * self.fore, e[1] + D(a2)[1] * self.fore)
-            ik = clamp(s.get(f'{side}_ik', 0.0))
-            tgt = s.get(f'{side}_target')
-            to = s.get(f'{side}_to')
-            if ik > 0.001 and (tgt or to):
-                if to:
-                    tp = self.body_point(to, J, f)
-                    prev = s.get(f'{side}_to_prev')
-                    u = s.get(f'{side}_to_u')
-                    u = 1.0 if u is None else clamp(u)
-                    if prev and prev != to:
-                        pp = self.body_point(prev, J, f)
-                        tp = (lerp(pp[0], tp[0], u), lerp(pp[1], tp[1], u))
-                    elif tgt and u < 1:                          # hand-off from a world target to a body point
-                        tp = (lerp(tgt[0], tp[0], u), lerp(tgt[1], tp[1], u))
-                else:
-                    tp = tgt
-                bend = (1 if side == 'l' else -1) * self.bend_sign(to, side)
-                e2, h2 = two_bone(sh_p, tp, self.upper, self.fore, bend=bend)
-                e = (lerp(e[0], e2[0], ik), lerp(e[1], e2[1], ik))
-                h = (lerp(h[0], h2[0], ik), lerp(h[1], h2[1], ik))
-            J[f'{side}_el'], J[f'{side}_hand'] = e, h
+            add = list(s.get('add', {}).get(side, (0.0, 0.0)))
+            if wk > 0.01:
+                # walk: each arm swings opposite to the leg on its own side (world sides; l leg leads at cos(ph) > 0)
+                add[0] += wk * 11 * f * math.cos(ph) * (1 if side == 'r' else -1)
+                add[1] += wk * 10 * (1 if side == 'r' else -1)
+            chain = s['arms'][side]
+            e0, h0 = self.arm_eval(chain[0], side, sh_p, J, f, add)
+            if len(chain) == 1:
+                J[f'{side}_el'], J[f'{side}_hand'] = e0, h0
+                continue
+            he = (h0[0] - sh_p[0], h0[1] - sh_p[1])
+            ee = (e0[0] - sh_p[0], e0[1] - sh_p[1])
+            for p, u in chain[1:]:
+                e1, h1 = self.arm_eval(p, side, sh_p, J, f, add)
+                he = (lerp(he[0], h1[0] - sh_p[0], u), lerp(he[1], h1[1] - sh_p[1], u))
+                ee = (lerp(ee[0], e1[0] - sh_p[0], u), lerp(ee[1], e1[1] - sh_p[1], u))
+            tgt = (sh_p[0] + he[0], sh_p[1] + he[1])
+            hint = (sh_p[0] + ee[0], sh_p[1] + ee[1])
+            best = None
+            for bend in (-1, 1):
+                e2, h2 = two_bone(sh_p, tgt, self.upper, self.fore, bend=bend)
+                dd = (e2[0] - hint[0]) ** 2 + (e2[1] - hint[1]) ** 2
+                if best is None or dd < best[0]:
+                    best = (dd, e2, h2)
+            J[f'{side}_el'], J[f'{side}_hand'] = best[1], best[2]
         return J
+
+    def arm_eval(self, p, side, sh_p, J, f, add):
+        """Elbow + hand for one arm pose: IK to a body point / world point, else FK from angles (+ additive layers)."""
+        if p.get('ik', 0) > 0.5 and (p.get('to') or p.get('target')):
+            tp = self.body_point(p['to'], J, f) if p.get('to') else p['target']
+            bend = (1 if side == 'l' else -1) * self.bend_sign(p.get('to'), side)
+            return two_bone(sh_p, tp, self.upper, self.fore, bend=bend)
+        a1 = p['sh'] + add[0]
+        a2 = a1 + p['el'] + add[1]
+        e = (sh_p[0] + D(a1)[0] * self.upper, sh_p[1] + D(a1)[1] * self.upper)
+        return e, (e[0] + D(a2)[0] * self.fore, e[1] + D(a2)[1] * self.fore)
 
     def bend_sign(self, to, side):
         return -1 if to in ('chin', 'face', 'phone_view', 'book_l', 'book_r', 'phone_low', 'elbow_r', 'cheek_l', 'cheek_r', 'head') else 1
@@ -541,8 +585,8 @@ class ToonRig:
             sl = chaikin([shp, el, hd], 3)
             n = max(2, int(len(sl) * 0.42))
             pn.tube(sl[:n], 0.38 * r, 0.33 * r, sh, ow)
-        two_hand_book = ('book' in (s.get('l_prop'), s.get('r_prop')) and s.get('l_to') in ('book_l', 'book_r')
-                         and s.get('r_to') in ('book_l', 'book_r') and min(s.get('l_ik', 0), s.get('r_ik', 0)) > 0.5)
+        two_hand_book = ('book' in (s.get('l_prop'), s.get('r_prop')) and s.get('l_to_final') in ('book_l', 'book_r')
+                         and s.get('r_to_final') in ('book_l', 'book_r'))
         if two_hand_book:
             m = ((J['l_hand'][0] + J['r_hand'][0]) / 2, (J['l_hand'][1] + J['r_hand'][1]) / 2)
             self.book_open(pn, m, ow)
