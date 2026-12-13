@@ -73,6 +73,7 @@
 | Narration | On screen | Sound |
 |---|---|---|
 | *"So here's the twist."* | Chapter card **4 · THE REVELATION**. Heartlight finally follows the string to its end: The Echo, standing alone. | Music drops out |
+| | The Echo, through static: *"You miss me... don't you?"* | Voice filtered like an old TV |
 | *"When you miss them… you might not actually be missing them."* | The Echo begins to **glitch**. Slices shift and static spreads. | Rising static |
 | *"You might be missing the version of them from the highlight reel. The way you felt in the best moments. The routine. The future you imagined."* | As it glitches, The Echo breaks apart into the memory frames from Chapter 2, and the gray, faded ones reappear among them. | |
 | *"Even the version of yourself you were with them."* | In the last frame, Heartlight sees **themselves**, smiling, from back then. | A single soft note |
@@ -91,7 +92,9 @@
 | | The TV switches off: the picture shrinks to a white dot. | Power-off zap |
 | | End card: *If a relationship is hurting you, you deserve support. Reach out to someone you trust or a local support line.* | Silence |
 
-**Narration length:** about 690 words, which is about 5 minutes at a calm pace with pauses.
+**Final runtime:** 4:18 (narration ~690 words at a calm pace). **Narrator:** Kokoro *af_heart*. **The Echo:** Kokoro *am_michael* through an old-TV filter.
+
+**Narration length (draft):** about 690 words, which is about 5 minutes at a calm pace with pauses.
 
 ---
 
