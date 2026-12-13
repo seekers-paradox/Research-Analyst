@@ -1,0 +1,271 @@
+{
+ "duration": 18.098,
+ "words": [
+  {
+   "word": "Okay",
+   "s": 1.7,
+   "e": 2.157,
+   "shot": 1,
+   "speaker": "main",
+   "line": 0
+  },
+  {
+   "word": "One",
+   "s": 2.503,
+   "e": 2.756,
+   "shot": 1,
+   "speaker": "main",
+   "line": 0
+  },
+  {
+   "word": "quick",
+   "s": 2.768,
+   "e": 2.996,
+   "shot": 1,
+   "speaker": "main",
+   "line": 0
+  },
+  {
+   "word": "look",
+   "s": 3.008,
+   "e": 3.14,
+   "shot": 1,
+   "speaker": "main",
+   "line": 0
+  },
+  {
+   "word": "at",
+   "s": 3.152,
+   "e": 3.212,
+   "shot": 1,
+   "speaker": "main",
+   "line": 0
+  },
+  {
+   "word": "my",
+   "s": 3.224,
+   "e": 3.333,
+   "shot": 1,
+   "speaker": "main",
+   "line": 0
+  },
+  {
+   "word": "phone",
+   "s": 3.345,
+   "e": 3.729,
+   "shot": 1,
+   "speaker": "main",
+   "line": 0
+  },
+  {
+   "word": "Wait",
+   "s": 6.7,
+   "e": 7.085,
+   "shot": 2,
+   "speaker": "main",
+   "line": 1
+  },
+  {
+   "word": "Where",
+   "s": 7.431,
+   "e": 7.624,
+   "shot": 2,
+   "speaker": "main",
+   "line": 1
+  },
+  {
+   "word": "did",
+   "s": 7.636,
+   "e": 7.732,
+   "shot": 2,
+   "speaker": "main",
+   "line": 1
+  },
+  {
+   "word": "the",
+   "s": 7.744,
+   "e": 7.804,
+   "shot": 2,
+   "speaker": "main",
+   "line": 1
+  },
+  {
+   "word": "whole",
+   "s": 7.816,
+   "e": 8.02,
+   "shot": 2,
+   "speaker": "main",
+   "line": 1
+  },
+  {
+   "word": "hour",
+   "s": 8.032,
+   "e": 8.237,
+   "shot": 2,
+   "speaker": "main",
+   "line": 1
+  },
+  {
+   "word": "go",
+   "s": 8.249,
+   "e": 8.489,
+   "shot": 2,
+   "speaker": "main",
+   "line": 1
+  },
+  {
+   "word": "Try",
+   "s": 9.698,
+   "e": 9.975,
+   "shot": 3,
+   "speaker": "friend",
+   "line": 2
+  },
+  {
+   "word": "the",
+   "s": 9.987,
+   "e": 10.107,
+   "shot": 3,
+   "speaker": "friend",
+   "line": 2
+  },
+  {
+   "word": "two-minute",
+   "s": 10.119,
+   "e": 10.563,
+   "shot": 3,
+   "speaker": "friend",
+   "line": 2
+  },
+  {
+   "word": "rule",
+   "s": 10.575,
+   "e": 10.948,
+   "shot": 3,
+   "speaker": "friend",
+   "line": 2
+  },
+  {
+   "word": "Just",
+   "s": 11.775,
+   "e": 12.016,
+   "shot": 3,
+   "speaker": "friend",
+   "line": 2
+  },
+  {
+   "word": "start",
+   "s": 12.028,
+   "e": 12.292,
+   "shot": 3,
+   "speaker": "friend",
+   "line": 2
+  },
+  {
+   "word": "for",
+   "s": 12.304,
+   "e": 12.449,
+   "shot": 3,
+   "speaker": "friend",
+   "line": 2
+  },
+  {
+   "word": "two",
+   "s": 12.461,
+   "e": 12.653,
+   "shot": 3,
+   "speaker": "friend",
+   "line": 2
+  },
+  {
+   "word": "minutes",
+   "s": 12.665,
+   "e": 13.182,
+   "shot": 3,
+   "speaker": "friend",
+   "line": 2
+  },
+  {
+   "word": "Two",
+   "s": 14.366,
+   "e": 14.57,
+   "shot": 3,
+   "speaker": "main",
+   "line": 3
+  },
+  {
+   "word": "minutes",
+   "s": 14.582,
+   "e": 15.015,
+   "shot": 3,
+   "speaker": "main",
+   "line": 3
+  },
+  {
+   "word": "I",
+   "s": 15.362,
+   "e": 15.53,
+   "shot": 3,
+   "speaker": "main",
+   "line": 3
+  },
+  {
+   "word": "can",
+   "s": 15.542,
+   "e": 15.65,
+   "shot": 3,
+   "speaker": "main",
+   "line": 3
+  },
+  {
+   "word": "do",
+   "s": 15.662,
+   "e": 15.854,
+   "shot": 3,
+   "speaker": "main",
+   "line": 3
+  },
+  {
+   "word": "that",
+   "s": 15.867,
+   "e": 16.143,
+   "shot": 3,
+   "speaker": "main",
+   "line": 3
+  }
+ ],
+ "captions": [
+  {
+   "line": 0,
+   "shot": 1,
+   "speaker": "main",
+   "text": "Okay. One quick look at my phone.",
+   "start": 1.7,
+   "end": 3.729
+  },
+  {
+   "line": 1,
+   "shot": 2,
+   "speaker": "main",
+   "text": "Wait. Where did the whole hour go?",
+   "start": 6.7,
+   "end": 8.489
+  },
+  {
+   "line": 2,
+   "shot": 3,
+   "speaker": "friend",
+   "text": "Try the two-minute rule. Just start.",
+   "start": 9.698,
+   "end": 13.182
+  },
+  {
+   "line": 3,
+   "shot": 3,
+   "speaker": "main",
+   "text": "Two minutes? I can do that!",
+   "start": 14.366,
+   "end": 16.143
+  }
+ ]
+}

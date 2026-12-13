@@ -22,7 +22,8 @@ BLUE = (70, 120, 200)
 BASE = dict(lean=0.0, tilt=0.0, slump=0.0, look=(0.0, 0.0), hop=0.0, squash=0.0,
             l_sh=-20.0, l_el=-6.0, r_sh=20.0, r_el=6.0,
             l_hip=-17.0, l_kn=0.0, r_hip=17.0, r_kn=0.0,
-            wave=0.0, flail=0.0, bounce=0.0, shake=0.0)
+            wave=0.0, flail=0.0, bounce=0.0, shake=0.0,
+            l_ik=0.0, r_ik=0.0, walk=0.0)
 
 POSES = {
     'idle':      {},
@@ -104,8 +105,10 @@ def full_pose(name, **over):
 
 
 class Rig:
-    def __init__(self, r=40, ink=INK, width=3.0):
+    def __init__(self, r=40, ink=INK, width=3.0, look=None):
         self.r, self.ink, self.w = r, ink, width
+        self.look = dict(hair='tuft', acc=('scarf',), accent=RED)
+        self.look.update(look or {})
         self.torso, self.neck = 2.45 * r, 0.32 * r
         self.upper, self.fore = 1.18 * r, 1.08 * r
         self.thigh, self.shin = 1.25 * r, 1.25 * r
@@ -132,6 +135,11 @@ class Rig:
             a2 = a1 + s[f'{side}_el']
             e = (sh[0] + D(a1)[0] * self.upper * sx, sh[1] + D(a1)[1] * self.upper)
             h = (e[0] + D(a2)[0] * self.fore * sx, e[1] + D(a2)[1] * self.fore)
+            ik, tgt = s.get(f'{side}_ik', 0.0), s.get(f'{side}_target')
+            if ik > 0.001 and tgt:
+                e2, h2 = two_bone(sh, tgt, self.upper * sx, self.fore * sx, bend=s.get(f'{side}_bend') or (-1 if side == 'r' else 1))
+                e = (lerp(e[0], e2[0], ik), lerp(e[1], e2[1], ik))
+                h = (lerp(h[0], h2[0], ik), lerp(h[1], h2[1], ik))
             J[f'{side}_el'], J[f'{side}_hand'] = e, h
             b1 = s[f'{side}_hip']
             b2 = b1 + s[f'{side}_kn']
@@ -141,22 +149,112 @@ class Rig:
         return J
 
     # ------------------------------------------------ drawing
-    def paths(self, s, x, ground, ground_line=True):
+    def paths(self, s, x, ground, ground_line=True, tagged=False):
+        """Drawable paths.  tagged=True returns (tag, pts, color, width) with tags
+        head/hair/face/body/arm/leg/ground/acc/prop/extra, in natural drawing order."""
         r, ink, w = self.r, self.ink, self.w
         J = self.joints(s, x, ground)
-        out = []
         cx, cy = J['head']
-        out.append((circle(cx, cy, r, 40), ink, w))
-        out.append(([J['neck'], J['hip']], ink, w))
+        ang = J['head_ang']
+        P = self._local(cx, cy, ang)
+        t = s.get('_t', 0.0)
+        out = [('head', circle(cx, cy, r, 40), ink, w)]
+        out += [('hair', p, ink, 2.6) for p in self.hair(P, t)]
+        out += [('face', p, c, wd) for p, c, wd in self.face(s, cx, cy, ang, extras=False)]
+        if 'glasses' in self.look['acc']:
+            for sx in (-1, 1):
+                out.append(('acc', [P(u, v) for u, v in ellipse(sx * 0.34, -0.12, 0.2, 0.17, 16)], ink, 2.2))
+            out.append(('acc', [P(-0.14, -0.14), P(0.14, -0.14)], ink, 2.2))
+        if 'cap' in self.look['acc']:
+            out.append(('acc', [P(u, v) for u, v in arc(0, -0.45, 1.0, 0.62, 180, 360, 16)], ink, 2.8))
+            out.append(('acc', [P(-1.0, -0.45), P(1.55, -0.45)], ink, 2.8))
+        out.append(('body', [J['neck'], J['hip']], ink, w))
         for side in ('l', 'r'):
-            out.append(([J['sh'], J[f'{side}_el'], J[f'{side}_hand']], ink, w))
-            out.append(([J['hip'], J[f'{side}_kn'], J[f'{side}_foot']], ink, w))
+            out.append(('arm', [J['sh'], J[f'{side}_el'], J[f'{side}_hand']], ink, w))
+        for side in ('l', 'r'):
+            out.append(('leg', [J['hip'], J[f'{side}_kn'], J[f'{side}_foot']], ink, w))
         if ground_line:
-            out.append(([(x - 2.2 * r, ground + 2), (x + 2.2 * r, ground + 2)], GRAY, 2.2))
-        out += self.face(s, cx, cy, J['head_ang'])
-        return out
+            out.append(('ground', [(x - 2.2 * r, ground + 2), (x + 2.2 * r, ground + 2)], GRAY, 2.2))
+        if 'tie' in self.look['acc']:
+            n, hp = J['neck'], J['hip']
+            ux, uy = (hp[0] - n[0]) / 100, (hp[1] - n[1]) / 100
+            k = r / 40
+            pts = [(n[0], n[1] + 2), (n[0] - 7 * k, n[1] + 10 * k), (n[0] + 0 * k + ux * 45 * k, n[1] + uy * 45 * k + 10 * k),
+                   (n[0] + 7 * k, n[1] + 10 * k), (n[0], n[1] + 2)]
+            out.append(('acc', pts, self.look['accent'], 2.4))
+        if 'scarf' in self.look['acc']:
+            out += [('acc', p, self.look['accent'], 4.6 if i else 3.6) for i, p in enumerate(self.scarf(J, s, t))]
+        for side in ('l', 'r'):
+            pr = s.get(f'{side}_prop')
+            if pr:
+                out += [('prop', p, c, wd) for p, c, wd in self.prop(pr, J[f'{side}_el'], J[f'{side}_hand'])]
+        out += [('extra', p, c, wd) for p, c, wd in self.face(s, cx, cy, ang, extras=True, only_extras=True)]
+        return out if tagged else [(p, c, wd) for _, p, c, wd in out]
 
-    def face(self, s, cx, cy, ang):
+    def _local(self, cx, cy, ang):
+        r = self.r
+        c, sn = math.cos(math.radians(ang)), math.sin(math.radians(ang))
+        return lambda u, v: (cx + u * r * c - v * r * sn, cy + u * r * sn + v * r * c)
+
+    def hair(self, P, t):
+        st = self.look['hair']
+        sw = 0.05 * math.sin(t * 3.1)
+        if st == 'tuft':
+            return [[P(-0.12, -0.97), P(-0.22 + sw, -1.2), P(-0.3 + sw, -1.32)],
+                    [P(0.0, -1.0), P(0.02 + sw, -1.28), P(0.12 + sw, -1.46), P(0.24 + sw, -1.42)],
+                    [P(0.12, -0.98), P(0.26 + sw, -1.18), P(0.38 + sw, -1.24)]]
+        if st == 'spiky':
+            return [[P(-0.6, -0.8), P(-0.5 + sw, -1.25), P(-0.25, -0.97), P(-0.05 + sw, -1.38), P(0.18, -0.98),
+                     P(0.42 + sw, -1.3), P(0.6, -0.8)]]
+        if st == 'bun':
+            return [[P(u, v) for u, v in ellipse(0.0, -1.22, 0.3, 0.24, 16)]]
+        return []
+
+    def scarf(self, J, s, t):
+        r = self.r
+        n, sh = J['neck'], J['sh']
+        mx, my = lerp(n[0], sh[0], 0.45), lerp(n[1], sh[1], 0.45)
+        wrap = ellipse(mx, my, 0.36 * r, 0.11 * r, 18)
+        face = s.get('face', 1)
+        spd = min(1.5, abs(s.get('vx', 0.0)) / 120)
+        tails = []
+        for k, (ln, ph) in enumerate(((1.05, 0.0), (0.8, 1.3))):
+            pts = []
+            for i in range(9):
+                u = i / 8
+                fl = math.sin(t * (5 + 4 * spd) - u * 4 + ph) * (0.05 + 0.12 * spd) * r * u
+                back = -face * u * ln * r * (0.35 + 0.65 * spd)
+                down = u * ln * r * (0.9 - 0.6 * spd)
+                pts.append((mx - face * 0.12 * r + back, my + 0.05 * r + down + fl))
+            tails.append(pts)
+        return [wrap] + tails
+
+    def prop(self, kind, el, hand):
+        r = self.r
+        ax, ay = hand[0] - el[0], hand[1] - el[1]
+        L = math.hypot(ax, ay) or 1
+        ux, uy = ax / L, ay / L
+        px, py = -uy, ux
+
+        def box(w, h, off=0.1):
+            c = (hand[0] + ux * off * r, hand[1] + uy * off * r)
+            return [(c[0] + (px * a * w + ux * b * h) * r, c[1] + (py * a * w + uy * b * h) * r)
+                    for a, b in ((-0.5, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5), (-0.5, -0.5))]
+        if kind == 'phone':
+            b = box(0.42, 0.72, 0.18)
+            return [(b, INK, 2.4), ([((b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2)] * 2, INK, 2.0)]
+        if kind == 'cup':
+            return [([(hand[0] - 0.22 * r, hand[1] - 0.35 * r), (hand[0] - 0.16 * r, hand[1] + 0.25 * r),
+                      (hand[0] + 0.16 * r, hand[1] + 0.25 * r), (hand[0] + 0.22 * r, hand[1] - 0.35 * r)], INK, 2.4),
+                    ([(hand[0] - 0.1 * r, hand[1] - 0.55 * r), (hand[0] - 0.05 * r, hand[1] - 0.72 * r)], GRAY, 2.0),
+                    ([(hand[0] + 0.08 * r, hand[1] - 0.55 * r), (hand[0] + 0.12 * r, hand[1] - 0.75 * r)], GRAY, 2.0)]
+        if kind == 'book':
+            b = box(0.9, 0.62, 0.12)
+            return [(b, RED, 2.4), ([((b[0][0] + b[1][0]) / 2, (b[0][1] + b[1][1]) / 2),
+                                     ((b[2][0] + b[3][0]) / 2, (b[2][1] + b[3][1]) / 2)], RED, 2.0)]
+        return []
+
+    def face(self, s, cx, cy, ang, extras=True, only_extras=False):
         r, ink = self.r, self.ink
         th = math.radians(ang)
         c, sn = math.cos(th), math.sin(th)
@@ -170,6 +268,8 @@ class Rig:
             return ([P(u, v) for u, v in pts], col, wd)
         out = []
         ex, ey, sep = lx * 0.18, ly * 0.14, 0.34
+        if only_extras:
+            return [p for ext in s['extras'] for p in self.extra(ext, cx, cy, s.get('_t', 0.0), P)]
         eyes = s['eyes']
         if s.get('blink', 0) > 0.5 and eyes in ('dot', 'wide', 'uneven', 'sparkle'):
             eyes = 'closed'
@@ -234,8 +334,9 @@ class Rig:
             out.append(poly([(mu - 0.26, mv + 0.01), (mu + 0.26, mv + 0.01)], wd=2.0))
         # extras (canvas-space, around the head)
         t = s.get('_t', 0.0)
-        for ext in s['extras']:
-            out += self.extra(ext, cx, cy, t, P)
+        if extras:
+            for ext in s['extras']:
+                out += self.extra(ext, cx, cy, t, P)
         return out
 
     def extra(self, ext, cx, cy, t, P):
@@ -308,6 +409,18 @@ class Rig:
 
 
 # ---------------------------------------------------------------- geometry helpers
+def two_bone(root, target, a, b, bend=1):
+    """Two-bone IK: returns (elbow, hand) reaching toward target; bend=+1/-1 picks the elbow side."""
+    dx, dy = target[0] - root[0], target[1] - root[1]
+    d = max(1e-3, min(math.hypot(dx, dy), a + b - 1e-3))
+    ux, uy = dx / max(1e-6, math.hypot(dx, dy)), dy / max(1e-6, math.hypot(dx, dy))
+    ca = clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1)
+    A = math.acos(ca) * bend
+    ex = root[0] + a * (ux * math.cos(A) - uy * math.sin(A))
+    ey = root[1] + a * (ux * math.sin(A) + uy * math.cos(A))
+    return (ex, ey), (root[0] + ux * d, root[1] + uy * d)
+
+
 def circle(cx, cy, rr, n=36):
     return [(cx + math.cos(-1.6 + i / n * math.pi * 2.03) * rr, cy + math.sin(-1.6 + i / n * math.pi * 2.03) * rr) for i in range(n + 1)]
 
@@ -335,17 +448,29 @@ def heart(cx, cy, s):
 
 # ---------------------------------------------------------------- acting timeline
 ANGLE_KEYS = ('lean', 'tilt', 'slump', 'l_sh', 'l_el', 'r_sh', 'r_el', 'l_hip', 'l_kn', 'r_hip', 'r_kn',
-              'wave', 'flail', 'bounce', 'shake')
+              'wave', 'flail', 'bounce', 'shake', 'l_ik', 'r_ik')
+STICKY = ('l_target', 'r_target', 'l_prop', 'r_prop', 'l_bend', 'r_bend')
 
 
 class Timeline:
-    """Keyframed acting.  keys: list of dict(t=, pose=, emotion=, dur=0.35, x=None, **pose_overrides).
-    The pose is *reached* at t (transition starts at t - dur), with cartoon overshoot.
-    Optional 'hop': True on a key adds a jump with anticipation squash & landing squash at t."""
+    """Keyframed acting.
 
-    def __init__(self, keys, x0, seed=0, mirror=False):
+    keys: list of dict(t=, pose=, emotion=, dur=0.35, **extras).  A pose is *reached* at t
+    (transition starts at t - dur) with a small cartoon overshoot.  Extras:
+      hop=True            jump at t with anticipation crouch, stretch and landing squash
+      x=...               walk to this x, arriving at t (walk cycle + facing are automatic)
+      face='left'/'right' turn to face a side
+      r_target=(x, y), r_ik=1   right hand reaches a canvas point (two-bone IK); same for l_
+      r_prop='phone'|'cup'|'book'|None   prop held in that hand (sticky until changed)
+      any pose field (look=, tilt=, ...) overrides the pose
+    speech: list of (start, end) word intervals this character speaks (lip sync).
+    """
+
+    def __init__(self, keys, x0, seed=0, mirror=False, speech=(), stride=None):
         self.keys = sorted(keys, key=lambda k: k['t'])
-        self.x0, self.seed, self.mirror = x0, seed, mirror
+        self.x0, self.seed, self.face0 = x0, seed, (-1 if mirror else 1)
+        self.speech = list(speech)
+        self.stride = stride
         self.blinks = [1.3 + i * 3.1 + ((i * 7 + seed) % 5) * 0.37 for i in range(60)]
 
     def _pose(self, k):
@@ -355,12 +480,39 @@ class Timeline:
                 p[kk] = v
         return p
 
+    def x_at(self, t):
+        x = self.keys[0].get('x', self.x0)
+        prev_t = self.keys[0]['t']
+        for k in self.keys[1:]:
+            if 'x' not in k:
+                continue
+            dur = k.get('walk_dur', max(0.4, abs(k['x'] - x) / 150))
+            t0 = k['t'] - dur
+            if t < t0:
+                break
+            u = clamp((t - t0) / dur)
+            x = lerp(x, k['x'], u)          # constant-speed walk
+            if u < 1:
+                break
+        return x
+
+    def face_at(self, t):
+        f = self.face0
+        for k in self.keys:
+            if k['t'] - k.get('dur', 0.35) > t:
+                break
+            if 'face' in k:
+                f = -1 if k['face'] == 'left' else 1
+        v = (self.x_at(t + 0.04) - self.x_at(t - 0.04)) / 0.08
+        if abs(v) > 8:
+            f = 1 if v > 0 else -1
+        return f, v
+
     def state(self, t):
         ks = self.keys
-        prev = ks[0]
-        cur_p = self._pose(prev)
-        emo = EMOTIONS[prev.get('emotion', 'neutral')]
-        x = prev.get('x', self.x0)
+        cur_p = self._pose(ks[0])
+        emo = EMOTIONS[ks[0].get('emotion', 'neutral')]
+        sticky = {k: ks[0][k] for k in STICKY if k in ks[0]}
         for k in ks[1:]:
             dur = k.get('dur', 0.35)
             if t < k['t'] - dur:
@@ -372,15 +524,41 @@ class Timeline:
             for a in ANGLE_KEYS:
                 mixed[a] = lerp(cur_p[a], nxt[a], e)
             mixed['look'] = (lerp(cur_p['look'][0], nxt['look'][0], clamp(u)), lerp(cur_p['look'][1], nxt['look'][1], clamp(u)))
-            if 'x' in k:
-                x = lerp(x, k['x'], ease_io(u))
             cur_p = mixed if u < 1 else nxt
-            if u >= 0.4:
-                emo = EMOTIONS[k.get('emotion', 'neutral')] if 'emotion' in k else emo
+            for sk in STICKY:
+                if sk in k:
+                    if sk.endswith('target') and sticky.get(sk) and u < 1:
+                        a0, a1 = sticky[sk], k[sk]
+                        sticky[sk + '_next'] = (lerp(a0[0], a1[0], ease_io(u)), lerp(a0[1], a1[1], ease_io(u)))
+                    elif u >= 0.5 or sk.endswith('target'):
+                        sticky[sk] = k[sk]
+            if u >= 0.4 and 'emotion' in k:
+                emo = EMOTIONS[k['emotion']]
         s = dict(cur_p)
+        for sk in STICKY:
+            if sk in sticky:
+                s[sk] = sticky.get(sk + '_next', sticky[sk])
         s.update(emo)
         s['_t'] = t
-        s['x'] = x
+        s['x'] = self.x_at(t)
+        face, vx = self.face_at(t)
+        s['face'], s['vx'] = face, vx
+        # --- walk cycle (automatic while moving)
+        wk = clamp(abs(vx) / 70)
+        if wk > 0.01:
+            stride = self.stride or 95
+            ph = s['x'] / stride * math.pi * 2 * face
+            sw = math.sin(ph)
+            s['l_hip'] = lerp(s['l_hip'], -26 * sw, wk)
+            s['r_hip'] = lerp(s['r_hip'], 26 * sw, wk)
+            s['l_kn'] = lerp(s['l_kn'], -38 * max(0.0, sw), wk)
+            s['r_kn'] = lerp(s['r_kn'], -38 * max(0.0, -sw), wk)
+            if s.get('r_ik', 0) < 0.5 and not s.get('r_prop'):
+                s['r_sh'] = lerp(s['r_sh'], -22 * sw, wk)
+            if s.get('l_ik', 0) < 0.5 and not s.get('l_prop'):
+                s['l_sh'] = lerp(s['l_sh'], 22 * sw, wk)
+            s['hop'] += wk * 5 * abs(math.cos(ph))
+            s['lean'] += wk * 6
         # --- life layer
         br = math.sin(t * 2 * math.pi / 3.4 + self.seed)
         s['slump'] += 0.06 * br
@@ -400,20 +578,34 @@ class Timeline:
             s['squash'] += s['bounce'] * (0.5 if ph < 0.08 or ph > 0.92 else -0.25 * math.sin(ph * math.pi))
         if s['shake'] > 0.01:
             s['shake_dx'] = s['shake'] * 2.2 * math.sin(t * 2 * math.pi * 9)
-        # one-shot hops on keys
+        # --- lip sync
+        for a, b in self.speech:
+            if a <= t < b:
+                n = max(1, round((b - a) / 0.17))
+                s['talk'] = 0.25 + 0.75 * abs(math.sin(math.pi * n * (t - a) / (b - a)))
+                break
+        # --- one-shot hops
         for k in ks:
             if k.get('hop'):
                 dt = t - k['t']
                 if -0.18 <= dt < 0:
-                    s['squash'] += 0.7 * (1 - abs(dt + 0.09) / 0.09)          # anticipation crouch
+                    s['squash'] += 0.7 * (1 - abs(dt + 0.09) / 0.09)
                 elif 0 <= dt < 0.42:
                     s['hop'] += 46 * math.sin(dt / 0.42 * math.pi)
-                    s['squash'] -= 0.45 * math.sin(dt / 0.42 * math.pi)     # stretch in the air
+                    s['squash'] -= 0.45 * math.sin(dt / 0.42 * math.pi)
                 elif 0.42 <= dt < 0.56:
-                    s['squash'] += 0.6 * math.sin((dt - 0.42) / 0.14 * math.pi)  # landing squash
-        if self.mirror:
-            for j in ('sh', 'el', 'hip', 'kn'):
-                s[f'l_{j}'], s[f'r_{j}'] = -s[f'r_{j}'], -s[f'l_{j}']
+                    s['squash'] += 0.6 * math.sin((dt - 0.42) / 0.14 * math.pi)
+        # --- facing: rig poses are authored facing right; mirror when facing left
+        if face < 0:
+            for j in ('sh', 'el', 'hip', 'kn', 'ik', 'target', 'prop', 'bend'):
+                a_, b_ = s.get(f'l_{j}'), s.get(f'r_{j}')
+                if j in ('sh', 'el', 'hip', 'kn'):
+                    s[f'l_{j}'], s[f'r_{j}'] = -b_, -a_
+                else:
+                    s[f'l_{j}'], s[f'r_{j}'] = b_, a_
+            for j in ('l_bend', 'r_bend'):
+                if s.get(j) is not None:
+                    s[j] = -s[j]
             s['lean'], s['tilt'] = -s['lean'], -s['tilt']
             s['look'] = (-s['look'][0], s['look'][1])
         return s
