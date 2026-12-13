@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+videos/*/out/video_silent.mp4
+videos/*/out/_seg*
+videos/*/out/frame_*.png

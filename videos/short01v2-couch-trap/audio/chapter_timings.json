@@ -1,0 +1,599 @@
+{
+ "duration": 44.154,
+ "words": [
+  {
+   "word": "Five",
+   "s": 0.4,
+   "e": 0.659,
+   "shot": 1,
+   "speaker": "main",
+   "line": 0
+  },
+  {
+   "word": "things",
+   "s": 0.671,
+   "e": 0.895,
+   "shot": 1,
+   "speaker": "main",
+   "line": 0
+  },
+  {
+   "word": "to",
+   "s": 0.907,
+   "e": 0.966,
+   "shot": 1,
+   "speaker": "main",
+   "line": 0
+  },
+  {
+   "word": "do",
+   "s": 0.978,
+   "e": 1.143,
+   "shot": 1,
+   "speaker": "main",
+   "line": 0
+  },
+  {
+   "word": "today",
+   "s": 1.155,
+   "e": 1.473,
+   "shot": 1,
+   "speaker": "main",
+   "line": 0
+  },
+  {
+   "word": "Easy",
+   "s": 1.812,
+   "e": 2.319,
+   "shot": 1,
+   "speaker": "main",
+   "line": 0
+  },
+  {
+   "word": "I'll",
+   "s": 3.026,
+   "e": 3.203,
+   "shot": 2,
+   "speaker": "main",
+   "line": 1
+  },
+  {
+   "word": "start",
+   "s": 3.215,
+   "e": 3.45,
+   "shot": 2,
+   "speaker": "main",
+   "line": 1
+  },
+  {
+   "word": "in",
+   "s": 3.462,
+   "e": 3.521,
+   "shot": 2,
+   "speaker": "main",
+   "line": 1
+  },
+  {
+   "word": "a",
+   "s": 3.533,
+   "e": 3.568,
+   "shot": 2,
+   "speaker": "main",
+   "line": 1
+  },
+  {
+   "word": "minute",
+   "s": 3.58,
+   "e": 3.899,
+   "shot": 2,
+   "speaker": "main",
+   "line": 1
+  },
+  {
+   "word": "Wait",
+   "s": 7.8,
+   "e": 8.142,
+   "shot": 4,
+   "speaker": "main",
+   "line": 2
+  },
+  {
+   "word": "it's",
+   "s": 8.578,
+   "e": 8.696,
+   "shot": 4,
+   "speaker": "main",
+   "line": 2
+  },
+  {
+   "word": "night",
+   "s": 8.708,
+   "e": 8.991,
+   "shot": 4,
+   "speaker": "main",
+   "line": 2
+  },
+  {
+   "word": "I",
+   "s": 10.0,
+   "e": 10.165,
+   "shot": 5,
+   "speaker": "main",
+   "line": 3
+  },
+  {
+   "word": "can't",
+   "s": 10.177,
+   "e": 10.472,
+   "shot": 5,
+   "speaker": "main",
+   "line": 3
+  },
+  {
+   "word": "do",
+   "s": 10.484,
+   "e": 10.637,
+   "shot": 5,
+   "speaker": "main",
+   "line": 3
+  },
+  {
+   "word": "all",
+   "s": 10.649,
+   "e": 10.825,
+   "shot": 5,
+   "speaker": "main",
+   "line": 3
+  },
+  {
+   "word": "of",
+   "s": 10.837,
+   "e": 10.908,
+   "shot": 5,
+   "speaker": "main",
+   "line": 3
+  },
+  {
+   "word": "this",
+   "s": 10.92,
+   "e": 11.25,
+   "shot": 5,
+   "speaker": "main",
+   "line": 3
+  },
+  {
+   "word": "Then",
+   "s": 12.697,
+   "e": 12.968,
+   "shot": 6,
+   "speaker": "friend",
+   "line": 4
+  },
+  {
+   "word": "don't",
+   "s": 12.98,
+   "e": 13.44,
+   "shot": 6,
+   "speaker": "friend",
+   "line": 4
+  },
+  {
+   "word": "Just",
+   "s": 14.251,
+   "e": 14.522,
+   "shot": 6,
+   "speaker": "friend",
+   "line": 4
+  },
+  {
+   "word": "do",
+   "s": 14.534,
+   "e": 14.699,
+   "shot": 6,
+   "speaker": "friend",
+   "line": 4
+  },
+  {
+   "word": "two",
+   "s": 14.711,
+   "e": 14.911,
+   "shot": 6,
+   "speaker": "friend",
+   "line": 4
+  },
+  {
+   "word": "minutes",
+   "s": 14.923,
+   "e": 15.43,
+   "shot": 6,
+   "speaker": "friend",
+   "line": 4
+  },
+  {
+   "word": "Two",
+   "s": 16.598,
+   "e": 16.798,
+   "shot": 7,
+   "speaker": "main",
+   "line": 5
+  },
+  {
+   "word": "minutes",
+   "s": 16.81,
+   "e": 17.235,
+   "shot": 7,
+   "speaker": "main",
+   "line": 5
+  },
+  {
+   "word": "That's",
+   "s": 17.574,
+   "e": 17.822,
+   "shot": 7,
+   "speaker": "main",
+   "line": 5
+  },
+  {
+   "word": "nothing",
+   "s": 17.833,
+   "e": 18.187,
+   "shot": 7,
+   "speaker": "main",
+   "line": 5
+  },
+  {
+   "word": "Exactly",
+   "s": 18.885,
+   "e": 19.663,
+   "shot": 7,
+   "speaker": "friend",
+   "line": 6
+  },
+  {
+   "word": "Pick",
+   "s": 20.463,
+   "e": 20.71,
+   "shot": 7,
+   "speaker": "friend",
+   "line": 6
+  },
+  {
+   "word": "one",
+   "s": 20.722,
+   "e": 21.04,
+   "shot": 7,
+   "speaker": "friend",
+   "line": 6
+  },
+  {
+   "word": "set",
+   "s": 21.312,
+   "e": 21.547,
+   "shot": 7,
+   "speaker": "friend",
+   "line": 6
+  },
+  {
+   "word": "a",
+   "s": 21.559,
+   "e": 21.618,
+   "shot": 7,
+   "speaker": "friend",
+   "line": 6
+  },
+  {
+   "word": "timer",
+   "s": 21.63,
+   "e": 22.066,
+   "shot": 7,
+   "speaker": "friend",
+   "line": 6
+  },
+  {
+   "word": "and",
+   "s": 22.255,
+   "e": 22.361,
+   "shot": 7,
+   "speaker": "friend",
+   "line": 6
+  },
+  {
+   "word": "start",
+   "s": 22.373,
+   "e": 22.845,
+   "shot": 7,
+   "speaker": "friend",
+   "line": 6
+  },
+  {
+   "word": "Hey",
+   "s": 27.997,
+   "e": 28.41,
+   "shot": 10,
+   "speaker": "friend",
+   "line": 7
+  },
+  {
+   "word": "Your",
+   "s": 29.221,
+   "e": 29.445,
+   "shot": 10,
+   "speaker": "friend",
+   "line": 7
+  },
+  {
+   "word": "two",
+   "s": 29.457,
+   "e": 29.657,
+   "shot": 10,
+   "speaker": "friend",
+   "line": 7
+  },
+  {
+   "word": "minutes",
+   "s": 29.669,
+   "e": 29.999,
+   "shot": 10,
+   "speaker": "friend",
+   "line": 7
+  },
+  {
+   "word": "ended",
+   "s": 30.011,
+   "e": 30.306,
+   "shot": 10,
+   "speaker": "friend",
+   "line": 7
+  },
+  {
+   "word": "twenty",
+   "s": 30.317,
+   "e": 30.6,
+   "shot": 10,
+   "speaker": "friend",
+   "line": 7
+  },
+  {
+   "word": "minutes",
+   "s": 30.612,
+   "e": 30.883,
+   "shot": 10,
+   "speaker": "friend",
+   "line": 7
+  },
+  {
+   "word": "ago",
+   "s": 30.895,
+   "e": 31.273,
+   "shot": 10,
+   "speaker": "friend",
+   "line": 7
+  },
+  {
+   "word": "Wait",
+   "s": 32.45,
+   "e": 32.827,
+   "shot": 10,
+   "speaker": "main",
+   "line": 8
+  },
+  {
+   "word": "I",
+   "s": 33.532,
+   "e": 33.674,
+   "shot": 10,
+   "speaker": "main",
+   "line": 8
+  },
+  {
+   "word": "did",
+   "s": 33.685,
+   "e": 33.815,
+   "shot": 10,
+   "speaker": "main",
+   "line": 8
+  },
+  {
+   "word": "twenty-five",
+   "s": 33.827,
+   "e": 34.322,
+   "shot": 10,
+   "speaker": "main",
+   "line": 8
+  },
+  {
+   "word": "minutes",
+   "s": 34.334,
+   "e": 34.758,
+   "shot": 10,
+   "speaker": "main",
+   "line": 8
+  },
+  {
+   "word": "Starting",
+   "s": 35.457,
+   "e": 35.976,
+   "shot": 11,
+   "speaker": "friend",
+   "line": 9
+  },
+  {
+   "word": "is",
+   "s": 35.988,
+   "e": 36.094,
+   "shot": 11,
+   "speaker": "friend",
+   "line": 9
+  },
+  {
+   "word": "the",
+   "s": 36.106,
+   "e": 36.176,
+   "shot": 11,
+   "speaker": "friend",
+   "line": 9
+  },
+  {
+   "word": "hard",
+   "s": 36.188,
+   "e": 36.483,
+   "shot": 11,
+   "speaker": "friend",
+   "line": 9
+  },
+  {
+   "word": "part",
+   "s": 36.495,
+   "e": 36.884,
+   "shot": 11,
+   "speaker": "friend",
+   "line": 9
+  },
+  {
+   "word": "The",
+   "s": 37.695,
+   "e": 37.825,
+   "shot": 11,
+   "speaker": "friend",
+   "line": 9
+  },
+  {
+   "word": "rest",
+   "s": 37.836,
+   "e": 38.178,
+   "shot": 11,
+   "speaker": "friend",
+   "line": 9
+  },
+  {
+   "word": "is",
+   "s": 38.19,
+   "e": 38.285,
+   "shot": 11,
+   "speaker": "friend",
+   "line": 9
+  },
+  {
+   "word": "momentum",
+   "s": 38.296,
+   "e": 38.898,
+   "shot": 11,
+   "speaker": "friend",
+   "line": 9
+  },
+  {
+   "word": "Okay",
+   "s": 40.078,
+   "e": 40.526,
+   "shot": 12,
+   "speaker": "main",
+   "line": 10
+  },
+  {
+   "word": "Next",
+   "s": 40.865,
+   "e": 41.195,
+   "shot": 12,
+   "speaker": "main",
+   "line": 10
+  },
+  {
+   "word": "one",
+   "s": 41.207,
+   "e": 41.396,
+   "shot": 12,
+   "speaker": "main",
+   "line": 10
+  }
+ ],
+ "captions": [
+  {
+   "line": 0,
+   "shot": 1,
+   "speaker": "main",
+   "text": "Five things to do today. Easy.",
+   "start": 0.4,
+   "end": 2.319
+  },
+  {
+   "line": 1,
+   "shot": 2,
+   "speaker": "main",
+   "text": "I'll start in a minute.",
+   "start": 3.026,
+   "end": 3.899
+  },
+  {
+   "line": 2,
+   "shot": 4,
+   "speaker": "main",
+   "text": "Wait... it's night?!",
+   "start": 7.8,
+   "end": 8.991
+  },
+  {
+   "line": 3,
+   "shot": 5,
+   "speaker": "main",
+   "text": "I can't do all of this.",
+   "start": 10.0,
+   "end": 11.25
+  },
+  {
+   "line": 4,
+   "shot": 6,
+   "speaker": "friend",
+   "text": "Then don't. Just do two minutes.",
+   "start": 12.697,
+   "end": 15.43
+  },
+  {
+   "line": 5,
+   "shot": 7,
+   "speaker": "main",
+   "text": "Two minutes? That's nothing.",
+   "start": 16.598,
+   "end": 18.187
+  },
+  {
+   "line": 6,
+   "shot": 7,
+   "speaker": "friend",
+   "text": "Exactly. Pick one, set a timer, and start.",
+   "start": 18.885,
+   "end": 22.845
+  },
+  {
+   "line": 7,
+   "shot": 10,
+   "speaker": "friend",
+   "text": "Hey. Your two minutes ended twenty minutes ago.",
+   "start": 27.997,
+   "end": 31.273
+  },
+  {
+   "line": 8,
+   "shot": 10,
+   "speaker": "main",
+   "text": "Wait... I did twenty-five minutes?!",
+   "start": 32.45,
+   "end": 34.758
+  },
+  {
+   "line": 9,
+   "shot": 11,
+   "speaker": "friend",
+   "text": "Starting is the hard part. The rest is momentum.",
+   "start": 35.457,
+   "end": 38.898
+  },
+  {
+   "line": 10,
+   "shot": 12,
+   "speaker": "main",
+   "text": "Okay. Next one.",
+   "start": 40.078,
+   "end": 41.396
+  }
+ ]
+}

@@ -44,12 +44,19 @@ def seg_cross(a, b, c, d):
 
 def analyse(g, dur):
     import color_world as CW
+    import b9engine as E
     flags = []
+    # camera cuts (instant camera moves): a jump across a cut is an edit, not motion, so frames next to one are skipped
+    cuts = [c['t'] for c in E.CAM if c['dur'] < 0.02 and c['t'] > 0.05]
+
+    def at_cut(t0, t1=None):
+        t1 = t0 if t1 is None else t1
+        return any(t0 - 0.07 <= c <= t1 + 0.07 for c in cuts)
     for ai, a in enumerate(CW.ACTORS):
         if not a.get('toon'):
             continue
         tl, rig, r = a['tl'], a['rig'], a['r']
-        name = 'main' if ai == 0 else ('friend' if ai == 1 else f'actor{ai}')
+        name = {'tuft': 'main', 'spiky': 'friend'}.get(rig.L.get('hair'), f'actor{ai}')
         t0, t1 = max(0.0, a['t0']), min(dur, a['t1'])
         T = [t0 + i / FPS for i in range(int((t1 - t0) * FPS))]
         S, Jl = [], []
@@ -71,7 +78,8 @@ def analyse(g, dur):
             d = k.get('dur', 0.35)
             ws, we = k['t'] - d, k['t'] + 0.12
             idx = [i for i, t in enumerate(T) if ws <= t <= we]
-            if len(idx) < 4 or any(busy(i) for i in idx):
+            turns = any(S[i]['face'] != S[i - 1]['face'] for i in idx if i > 0)
+            if len(idx) < 4 or any(busy(i) for i in idx) or at_cut(ws, we) or turns:
                 continue
             for side in 'lr':
                 P = [rel(i, side) for i in idx]
@@ -92,6 +100,8 @@ def analyse(g, dur):
         last = {}
         for i in range(1, len(T)):
             t, s, J, Jp = T[i], S[i], Jl[i], Jl[i - 1]
+            if at_cut(T[i - 1], t) or s['face'] != S[i - 1]['face']:   # an edit, or a deliberate one-frame turn
+                continue
             hop = s['hop'] > 0.05 * r or S[i - 1]['hop'] > 0.05 * r
             for side in 'lr':
                 h, hp = rel(i, side), rel(i - 1, side)
@@ -131,9 +141,10 @@ def analyse(g, dur):
             for side in 'lr':
                 slide = [abs(Jl[i][f'{side}_foot'][0] - Jl[i - 1][f'{side}_foot'][0]) for i in wi
                          if abs(Jl[i][f'{side}_foot'][1] - g_) < 0.02 * r and abs(Jl[i - 1][f'{side}_foot'][1] - g_) < 0.02 * r]
-                if slide and sum(slide) / len(slide) > 0.04 * r:
+                med = sorted(slide)[len(slide) // 2] if slide else 0.0   # median: a swing foot skimming the floor is not a slide
+                if slide and med > 0.04 * r:
                     flags.append(dict(kind='foot_slide', who=name, side=side, t=round(T[wi[0]], 2),
-                                      detail=f'planted foot slides {sum(slide) / len(slide) / r:.3f}r/frame'))
+                                      detail=f'planted foot slides {med / r:.3f}r/frame'))
     flags.sort(key=lambda f: f['t'])
     return flags
 

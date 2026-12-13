@@ -35,7 +35,7 @@ MAIN = dict(hair='tuft', acc=('scarf',), skin=(244, 200, 160), shirt=(255, 138, 
 FRIEND = dict(hair='spiky', acc=('glasses', 'tie'), skin=(141, 90, 59), shirt=(79, 163, 224), pants=(46, 46, 56),
               hair_col=(24, 22, 26), shoes=(30, 30, 36), accent=(255, 205, 64))
 
-ACTORS, CARDS, OBJECTS, SFX = [], [], [], []
+ACTORS, CARDS, OBJECTS, SFX, MUSIC = [], [], [], [], []
 
 
 def font(size, weight='Bold'):
@@ -474,6 +474,10 @@ def obj(kind, t0, t1, x, y):
 
 
 def draw_card(d, c, t):
+    if c['kind'] == 'fn':                      # custom screen-space drawing (inserts, wipes, effects)
+        if c['t0'] <= t < c['t1']:
+            c['fn'](d, t)
+        return
     sc = pop(t, c['t0'], c['t1'])
     if sc <= 0.01:
         return
@@ -529,6 +533,9 @@ def draw_card(d, c, t):
 
 def draw_object(d, o, t):
     if not (o['t0'] <= t < o['t1']):
+        return
+    if o['kind'] == 'fn':                      # custom world-space drawing (behind actors, or in front with front=True)
+        o['fn'](d, t)
         return
     if o['kind'] == 'phone':
         poly(d, [(o['x'], o['y']), (o['x'] + 46, o['y']), (o['x'] + 50, o['y'] + 9), (o['x'] + 4, o['y'] + 9)], (40, 44, 60), 2)
@@ -623,7 +630,8 @@ def frame(t):
     im = background(t).copy()
     d = ImageDraw.Draw(im, 'RGBA')
     for o in OBJECTS:
-        draw_object(d, o, t)
+        if not o.get('front'):
+            draw_object(d, o, t)
     for a in sorted(ACTORS, key=lambda a: a['ground']):
         if a['t0'] <= t < a['t1']:
             s = a['tl'].state(t, a['r']) if a.get('toon') else a['tl'].state(t)
@@ -670,7 +678,7 @@ def render():
     a = ap.parse_args()
     SHOW_SAFE = a.safe
     os.makedirs(os.path.join(E.HERE, 'out'), exist_ok=True)
-    json.dump({'sfx': SFX, 'camera': E.CAM, 'duration': E.DUR}, open(os.path.join(E.HERE, 'events.json'), 'w'), indent=1)
+    json.dump({'sfx': SFX, 'camera': E.CAM, 'duration': E.DUR, 'music_cues': MUSIC}, open(os.path.join(E.HERE, 'events.json'), 'w'), indent=1)
     if a.frames:
         for tt in [float(x) for x in a.frames.split(',')]:
             p = os.path.join(E.HERE, f'out/frame_{tt:05.2f}.png')

@@ -257,11 +257,12 @@ class ToonTimeline:
         if g > 0:
             s['tilt'] += -4 * g
             s['nod'] = g
-            if s['gest'] > 0.5:                                  # open-palm beat gesture: forearm lifts up and out
-                add['r'][0] += 16 * g
-                add['r'][1] += 58 * g
-                add['l'][0] -= 6 * g
-                s['gesture'] = g
+            gw = g * clamp(s['gest'])                            # open-palm beat gesture: forearm lifts up and out
+            if gw > 0:                                           # (fades with the pose blend: no on/off pops)
+                add['r'][0] += 16 * gw
+                add['r'][1] += 58 * gw
+                add['l'][0] -= 6 * gw
+                s['gesture'] = gw
         if s['wave'] > 0.01:
             add['r'][1] += s['wave'] * 26 * math.sin(t * 2 * math.pi * 2.2)
         if s['flail'] > 0.01:
@@ -493,8 +494,10 @@ class ToonRig:
                 Ld = math.hypot(dx, dy)
                 if Ld > 0.3 * r:
                     nx, ny = -dy / Ld, dx / Ld
-                    mx, my = (he[0] + b[0]) / 2, (he[1] + b[1]) / 2
-                    if nx * mx + ny * my < 0:
+                    # bow outward (to this arm's own screen side) and a little downward: a fixed preference,
+                    # so the arc can never flip sides from one frame to the next
+                    ox = (1 if side == 'r' else -1)
+                    if nx * ox + ny * 0.35 < 0:
                         nx, ny = -nx, -ny
                     bow = getattr(self, 'arc', 0.0) * Ld * 4 * u * (1 - u)
                     nh = (nh[0] + nx * bow, nh[1] + ny * bow)

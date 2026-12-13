@@ -1,0 +1,102 @@
+{
+ "title": "The Couch Trap (the 2-minute rule)",
+ "slug": "the-couch-trap",
+ "rate": "+6%",
+ "tail": 2.4,
+ "music": "bgm-fluffing-a-duck",
+ "music2": "bgm-getting-it-done",
+ "music_volume": 0.3,
+ "cover_t": 11.0,
+ "cover_text": "Why you\ncan't start",
+ "cover_y": 230,
+ "description": "Five tasks, zero done, and suddenly it's night. You don't need more motivation. You need two minutes.\nPick ONE task, set a 2-minute timer, and just start. Starting is the hard part. The rest is momentum.",
+ "hashtags": [
+  "shorts",
+  "productivity",
+  "procrastination",
+  "2minuterule",
+  "studytips",
+  "motivation",
+  "animation"
+ ],
+ "pinned_comment": "What's the ONE task you'll do for 2 minutes today?",
+ "lines": [
+  {
+   "shot": 1,
+   "speaker": "main",
+   "voice": "en-US-AndrewNeural",
+   "at": 0.3,
+   "text": "Five things to do today. Easy."
+  },
+  {
+   "shot": 2,
+   "speaker": "main",
+   "voice": "en-US-AndrewNeural",
+   "at": 2.7,
+   "text": "I'll start in a minute."
+  },
+  {
+   "shot": 4,
+   "speaker": "main",
+   "voice": "en-US-AndrewNeural",
+   "at": 7.7,
+   "text": "Wait... it's night?!"
+  },
+  {
+   "shot": 5,
+   "speaker": "main",
+   "voice": "en-US-AndrewNeural",
+   "at": 9.9,
+   "text": "I can't do all of this."
+  },
+  {
+   "shot": 6,
+   "speaker": "friend",
+   "voice": "en-US-ChristopherNeural",
+   "at": 12.6,
+   "text": "Then don't. Just do two minutes."
+  },
+  {
+   "shot": 7,
+   "speaker": "main",
+   "voice": "en-US-AndrewNeural",
+   "at": 15.2,
+   "text": "Two minutes? That's nothing."
+  },
+  {
+   "shot": 7,
+   "speaker": "friend",
+   "voice": "en-US-ChristopherNeural",
+   "at": 17.0,
+   "text": "Exactly. Pick one, set a timer, and start."
+  },
+  {
+   "shot": 10,
+   "speaker": "friend",
+   "voice": "en-US-ChristopherNeural",
+   "at": 27.9,
+   "text": "Hey. Your two minutes ended twenty minutes ago."
+  },
+  {
+   "shot": 10,
+   "speaker": "main",
+   "voice": "en-US-AndrewNeural",
+   "at": 30.9,
+   "text": "Wait... I did twenty-five minutes?!"
+  },
+  {
+   "shot": 11,
+   "speaker": "friend",
+   "voice": "en-US-ChristopherNeural",
+   "at": 33.6,
+   "text": "Starting is the hard part. The rest is momentum."
+  },
+  {
+   "shot": 12,
+   "speaker": "main",
+   "voice": "en-US-AndrewNeural",
+   "at": 37.6,
+   "text": "Okay. Next one."
+  }
+ ]
+}

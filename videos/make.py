@@ -16,8 +16,36 @@ AUDIO = os.path.join(VIDEOS, '../stickman-video-director/skills/directing-stickm
 SFXF = {'select': 'kenney-interface/select_001.ogg', 'drop': 'kenney-interface/drop_002.ogg',
         'click': 'kenney-interface/click_001.ogg', 'thunk': 'kenney-interface/drop_004.ogg',
         'pop': 'rubberduck-water-40/bubble_02.ogg', 'whoosh': 'artisticdude-swishes/swish-7.wav',
-        'ding': 'kenney-interface/confirmation_002.ogg'}
+        'ding': 'kenney-interface/confirmation_002.ogg',
+        'unroll': 'kenney-interface/scroll_002.ogg', 'tap': 'kenney-interface/click_002.ogg',
+        'tick': 'kenney-interface/tick_001.ogg', 'boing': 'aeva-boing/boing.flac',
+        'scratch': 'record-scratch/160909__raccoonanimator__scratch-speed.wav',
+        'step': 'kenney-impact/footstep_wood_001.ogg', 'step2': 'kenney-impact/footstep_wood_003.ogg',
+        'shrink': 'joedeshon-slide-whistle/79671__joedeshon__slide-whistle-down-01.wav',
+        'beep': 'kenney-digital/pepSound1.ogg', 'flip': 'kenney-rpg/bookFlip1.ogg', 'flip2': 'kenney-rpg/bookFlip2.ogg',
+        'flip3': 'kenney-rpg/bookFlip3.ogg', 'book': 'kenney-rpg/bookOpen.ogg', 'clap': 'kenney-impact/impactPunch_medium_000.ogg',
+        'swish': 'artisticdude-swishes/swish-3.wav',
+        # made for this channel with ffmpeg (lib/gen_sfx.py): no licence needed
+        'buzz': '@buzz.wav', 'rip': '@rip.wav', 'rumble': '@rumble.wav'}
+SFX_SRC = {'kenney': 'Kenney (CC0)', 'artisticdude': 'artisticdude (CC0)', 'rubberduck': 'rubberduck (CC0)', 'aeva': 'Aeva (CC0)'}
+SFX_BY = {'scratch': 'Scratch Speed by Racche (raccoonanimator), CC BY 3.0, https://opengameart.org/content/scratch-speed',
+          'shrink': 'Slide whistle down by Joe DeShon, CC BY 3.0, https://opengameart.org/content/slide-whistle-down'}
+OWN_SFX = os.path.join(VIDEOS, 'assets/sfx')
 SFX_CREDIT = 'Sound effects: Kenney, artisticdude, rubberduck (CC0).'
+
+
+def sfx_path(kind):
+    f = SFXF[kind]
+    return os.path.join(OWN_SFX, f[1:]) if f.startswith('@') else os.path.join(AUDIO, 'audio', f)
+
+
+def sfx_credits(used):
+    cc0 = sorted({v for k in used for key, v in SFX_SRC.items() if SFXF[k].startswith(key)})
+    lines = ['Sound effects: ' + ', '.join(cc0) + '.'] if cc0 else []
+    lines += [SFX_BY[k] + ' (timing edited).' for k in sorted(set(used)) if k in SFX_BY]
+    return '\n'.join(lines)
+
+
 FONT = os.path.join(VIDEOS, 'assets/fonts/Fredoka.ttf')
 
 
@@ -72,15 +100,30 @@ def step_mix(P, S):
     ins = ['-i', os.path.join(P, 'out/video_silent.mp4'), '-i', os.path.join(P, 'audio/narration_chapters.wav'),
            '-stream_loop', '-1', '-i', music]
     mv = S.get('music_volume', 0.32)
-    fl = [f'[1:a]atrim=0:{dur},asetpts=PTS-STARTPTS,aresample=48000,asplit=2[nar][key]',
-          f'[2:a]atrim=0:{dur},asetpts=PTS-STARTPTS,aresample=48000,volume={mv},afade=t=in:d=0.5,afade=t=out:st={dur - 1.8}:d=1.8[m0]',
+    fl = [f'[1:a]atrim=0:{dur},asetpts=PTS-STARTPTS,aresample=48000,asplit=2[nar][key]']
+    cues = ev.get('music_cues')
+    if not cues:
+        fl.append(f'[2:a]atrim=0:{dur},asetpts=PTS-STARTPTS,aresample=48000,volume={mv},afade=t=in:d=0.5,afade=t=out:st={dur - 1.8}:d=1.8[m0]')
+    else:                       # music cues: [{track, t0, t1, vol, fin, fout, offset}] -> cut / switch tracks with the story
+        ins = ins[:4]
+        lab = []
+        for j, c in enumerate(cues):
+            ins += ['-stream_loop', '-1', '-i', os.path.join(AUDIO, 'audio/music', c['track'] + '.mp3')]
+            L = min(c['t1'], dur) - c['t0']
+            fl.append(f"[{2 + j}:a]atrim={c.get('offset', 0)}:{c.get('offset', 0) + L},asetpts=PTS-STARTPTS,aresample=48000,"
+                      f"aformat=channel_layouts=stereo,volume={c.get('vol', 1.0) * mv},afade=t=in:d={c.get('fin', 0.3)},"
+                      f"afade=t=out:st={max(0.0, L - c.get('fout', 0.3))}:d={c.get('fout', 0.3)},adelay={int(c['t0'] * 1000)}:all=1[mc{j}]")
+            lab.append(f'[mc{j}]')
+        fl.append(''.join(lab) + f'amix=inputs={len(lab)}:normalize=0:duration=longest,atrim=0:{dur}[m0]')
+    base = 2 + (len(cues) if cues else 1)
+    fl += [
           # duck the music under speech (sidechain) so dialogue stays clear and music can sit louder between lines
           '[m0][key]sidechaincompress=threshold=0.02:ratio=8:attack=20:release=350[mus]']
     labels = ['[nar]', '[mus]']
     sfx = [s for s in ev.get('sfx', []) if s[1] < dur - 0.2]
     for i, (kind, t, vol) in enumerate(sfx):
-        ins += ['-i', os.path.join(AUDIO, 'audio', SFXF[kind])]
-        fl.append(f'[{3 + i}:a]aresample=48000,aformat=channel_layouts=mono,volume={vol},adelay={int(t * 1000)}[s{i}]')
+        ins += ['-i', sfx_path(kind)]
+        fl.append(f'[{base + i}:a]aresample=48000,aformat=channel_layouts=mono,volume={vol},adelay={int(t * 1000)}[s{i}]')
         labels.append(f'[s{i}]')
     fl.append(''.join(labels) + f'amix=inputs={len(labels)}:normalize=0:duration=first[a]')
     raw = os.path.join(P, 'out/_mix.wav')
@@ -91,7 +134,7 @@ def step_mix(P, S):
     gain = S.get('target_lufs', -14.0) - i
     out = os.path.join(P, f"out/{S['slug']}.mp4")
     sh(['ffmpeg', '-v', 'error', '-y', '-i', os.path.join(P, 'out/video_silent.mp4'), '-i', raw, '-map', '0:v', '-map', '1:a',
-        '-af', f'volume={gain:.2f}dB,alimiter=limit=0.85:level=false', '-dn',
+        '-af', f'volume={gain:.2f}dB,alimiter=limit=0.78:level=false', '-dn',
         '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', out])
     os.remove(raw)
 
@@ -116,7 +159,7 @@ def step_qa(P, S):
         'loudness_-14_LUFS_±1.5': abs(lufs + 14) <= 1.5,
         'true_peak_below_-1dB': tp <= -1.0,
         'hook_text_in_first_second': any(k in ('pop',) and t < 1.0 for k, t, _ in ev.get('sfx', [])),
-        'music_credit_found': music_credit(S.get('music', 'bgm-fluffing-a-duck')) is not None,
+        'music_credit_found': all(music_credit(c['track']) for c in ev.get('music_cues', [])) and music_credit(S.get('music', 'bgm-fluffing-a-duck')) is not None,
         'motion_check_clean': motion['passed'],
     }
     rep = dict(file=os.path.basename(out), duration=round(dur, 2), lufs=lufs, true_peak=tp, checks=checks, motion_flags=motion['flags'],
@@ -150,7 +193,12 @@ def step_cover(P, S):
 
 
 def step_meta(P, S):
-    credit = music_credit(S.get('music', 'bgm-fluffing-a-duck')) or ''
+    evp = os.path.join(P, 'events.json')
+    ev = json.load(open(evp)) if os.path.exists(evp) else {}
+    tracks = [c['track'] for c in ev.get('music_cues', [])] or [S.get('music', 'bgm-fluffing-a-duck')]
+    tracks = list(dict.fromkeys(tracks))
+    music_txt = '\n'.join('Music: ' + (music_credit(tr) or tr) for tr in tracks)
+    sfx_txt = sfx_credits([k for k, _, _ in ev.get('sfx', [])]) or SFX_CREDIT
     tags = ' '.join('#' + h.lstrip('#') for h in S.get('hashtags', []))
     desc = S.get('description', '').strip()
     md = f"""# Upload sheet: {S['title']}
@@ -166,10 +214,9 @@ def step_meta(P, S):
 
 {tags}
 
-Music: {credit.splitlines()[0] if credit else ''}
-{chr(10).join(credit.splitlines()[1:])}
+{music_txt}
 (Music trimmed and mixed under dialogue.)
-{SFX_CREDIT}
+{sfx_txt}
 Voices: Microsoft Edge text-to-speech.
 
 ## Settings checklist
@@ -212,9 +259,7 @@ def main():
             step_cover(P, S)
         elif st == 'meta':
             step_meta(P, S)
-    sil = os.path.join(P, 'out/video_silent.mp4')
-    if 'mix' in steps and os.path.exists(sil):
-        os.remove(sil)
+    # out/video_silent.mp4 is kept (git-ignored) so the audio can be re-mixed without re-rendering
     print(f'done in {time.time() - t0:.0f}s')
 
 

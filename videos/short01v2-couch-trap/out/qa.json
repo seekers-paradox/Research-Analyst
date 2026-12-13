@@ -1,0 +1,19 @@
+{
+ "file": "the-couch-trap.mp4",
+ "duration": 44.17,
+ "lufs": -14.5,
+ "true_peak": -1.2,
+ "checks": {
+  "vertical_1080x1920": true,
+  "fps_30": true,
+  "has_audio": true,
+  "duration_under_60s": true,
+  "loudness_-14_LUFS_\u00b11.5": true,
+  "true_peak_below_-1dB": true,
+  "hook_text_in_first_second": true,
+  "music_credit_found": true,
+  "motion_check_clean": true
+ },
+ "motion_flags": [],
+ "passed": true
+}

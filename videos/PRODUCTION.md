@@ -23,6 +23,15 @@
 - Credit text for the music is found and written into the description.
 - **Motion check** (`lib/motion_qa.py`, run by the QA step): samples every cartoon character at 30 fps and flags hand detours, hands starting the wrong way, hand jumps, elbow pops, crossed forearms, body snaps, walk arms swinging in step, and sliding feet. It writes `out/motion_qa.json`, plus `out/motion_flags.png` (5 frames around each flag) when something is flagged. Run it alone while blocking out poses: `python3 videos/lib/motion_qa.py videos/short02-<topic> --sheet`. Fix flags by lengthening `dur` on big moves, or by adding an in-between key. Don't loosen the thresholds.
 
+## Storytelling workflow (from Short 1 v2 on)
+1. **Story first:** write `storyboard/STORY.md` with the arc (hook, problem, low point, turn, payoff, loop ending) and a shot list.
+2. **Storyboard:** `storyboard/make_storyboard.py` draws the key frames with the real engine. Get it approved before animating.
+3. **Voices:** `make.py <project> --only voice`, then time every acting key to the spoken words with `E.w(shot, word)`.
+4. **Animate in shots:** a camera cut is an instant move (`E.cam(t, x, y, zoom, dur=0.001)`). Inserts, wipes, speed lines and cards are screen-space `CARDS.append(dict(kind='fn', t0, t1, fn=lambda d, t: ...))`. Props, monsters and effects in the room are world-space `OBJECTS.append(dict(kind='fn', ..., front=True/False))`.
+5. **Music follows the story:** `MUSIC += [dict(track, t0, t1, vol, fin, fout, offset)]`, e.g. cut at the shock and switch track for the momentum part. Credits for every track and every CC BY sound effect go into `UPLOAD.md` automatically.
+6. **Sound effects:** `make.py` `SFXF` maps names to library files. `lib/gen_sfx.py` makes the channel's own (buzz, rip, rumble), which need no licence.
+7. **QA:** the motion check ignores frames at camera cuts and one-frame turns (both are edits, not motion). Everything else must be clean.
+
 ## Building blocks (`videos/lib`)
 | file | what |
 |---|---|
