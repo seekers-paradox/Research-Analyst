@@ -1,0 +1,6 @@
+{"title": "Phase 1 test: two characters, 9:16", "tail": 1.6, "rate": "+4%", "lines": [
+ {"shot": 1, "speaker": "main", "voice": "en-US-AndrewNeural", "at": 1.6, "text": "Okay. One quick look at my phone."},
+ {"shot": 2, "speaker": "main", "voice": "en-US-AndrewNeural", "at": 6.6, "text": "Wait. Where did the whole hour go?"},
+ {"shot": 3, "speaker": "friend", "voice": "en-US-ChristopherNeural", "at": 9.6, "text": "Try the two-minute rule. Just start for two minutes.", "caption": "Try the two-minute rule. Just start."},
+ {"shot": 3, "speaker": "main", "voice": "en-US-AndrewNeural", "at": 13.9, "text": "Two minutes? I can do that!"}
+]}

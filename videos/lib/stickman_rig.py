@@ -31,7 +31,7 @@ POSES = {
     'point':     dict(r_sh=96, r_el=-4, lean=4),
     'think':     dict(r_sh=135, r_el=165, l_sh=-16, l_el=-4, tilt=-10, look=(0.35, -0.45)),
     'shrug':     dict(l_sh=-62, l_el=-88, r_sh=62, r_el=88, tilt=8),
-    'celebrate': dict(l_sh=-152, l_el=-12, r_sh=152, r_el=12, l_hip=-24, r_hip=24, bounce=1.0),
+    'celebrate': dict(l_sh=-134, l_el=-24, r_sh=134, r_el=24, l_hip=-24, r_hip=24, bounce=1.0),
     'sad':       dict(l_sh=-12, l_el=-2, r_sh=12, r_el=2, slump=1.0, tilt=10, look=(0.0, 0.55), l_hip=-12, r_hip=12),
     'shock':     dict(l_sh=-128, l_el=-35, r_sh=128, r_el=35, lean=-5, l_hip=-24, r_hip=24, look=(0.0, -0.2)),
     'angry':     dict(l_sh=-50, l_el=78, r_sh=50, r_el=-78, lean=3, l_hip=-24, r_hip=24, shake=1.0),
