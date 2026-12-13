@@ -167,7 +167,7 @@ class InkRig(ToonRig):
         # ground shadow: a few ink hatch strokes + soft tone
         px = J['pelvis'][0]
         sw = 0.8 * r * (1 - min(0.5, s['hop'] / (3 * r))) * (1 - 0.8 * clamp(s.get('seat', 0.0)))
-        if sw > 0.1 * r:
+        if sw > 0.1 * r and s.get('seat', 0.0) < 0.5:          # seated: the sofa hides the floor shadow
             d.ellipse([(px - sw) * R, (ground - 0.1 * r) * R, (px + sw) * R, (ground + 0.1 * r) * R], fill=(0, 0, 0, 40))
         # legs + feet
         for i, side in enumerate(('l', 'r')):
@@ -309,8 +309,9 @@ def ink_character(t_live, keys, x, ground, r, look, speech=(), mirror=False, see
 
 
 # ------------------------------------------------------------------ sets
-def ink_living_room(sky=0.0, W=720, H=1280, floor_y=760):
-    """The living room, drawn in ink with flat washes. Same layout as color_world.living_room (sofa seat 756)."""
+def ink_living_room(sky=0.0, W=720, H=1280, floor_y=760, door=False):
+    """The living room, drawn in ink with flat washes. Same layout as color_world.living_room (sofa seat 756).
+    door=True adds the kitchen doorway on the right (the lamp moves next to the sofa)."""
     im = Image.new('RGB', (W * R, H * R), PAPER)
     d = ImageDraw.Draw(im, 'RGBA')
     night = clamp((sky - 0.45) / 0.55)
@@ -395,12 +396,23 @@ def ink_living_room(sky=0.0, W=720, H=1280, floor_y=760):
     shape(d, ell_pts(620, 344, 28, 28, 28), tint((255, 250, 236)), lw, 530)
     stroke(d, [(620, 344), (620, 326)], 3.2, INK, 531)
     stroke(d, [(620, 344), (633, 351)], 3.2, INK, 532)
+    lx = 520 if door else 640
+    if door:                                            # kitchen doorway: warm light, a fridge and a hanging pan inside
+        dx0, dx1, dy0 = 566, 704, 430
+        d.rectangle([dx0 * R, dy0 * R, dx1 * R, floor_y * R], fill=tint((255, 236, 186), 0.3))
+        shape(d, rrect_pts(612, 500, 70, 200, 8), tint((236, 244, 250), 0.3), lw * 0.8, 700)
+        stroke(d, [(612, 580), (682, 580)], 2.4, INK, 701)
+        stroke(d, [(622, 530), (622, 560)], 3.0, INK, 702)
+        stroke(d, [(622, 600), (622, 640)], 3.0, INK, 703)
+        stroke(d, [(dx0, floor_y - 2), (dx1, floor_y - 2)], lw, INK, 704)
+        shape(d, [(dx0 - 10, dy0 - 12), (dx1 + 10, dy0 - 12), (dx1 + 10, floor_y), (dx1 - 2, floor_y), (dx1 - 2, dy0),
+                  (dx0 + 2, dy0), (dx0 + 2, floor_y), (dx0 - 10, floor_y)], tint((255, 250, 240)), lw, 705)
     # floor lamp
-    stroke(d, [(640, floor_y + 120), (640, 560)], lw * 1.3, INK, 540, amp=0.4)
-    shape(d, ell_pts(640, floor_y + 122, 34, 9, 20), tint((60, 70, 90)), lw * 0.8, 541)
-    shape(d, [(600, 560), (680, 560), (664, 500), (616, 500)], tint((255, 207, 112), 0.2), lw, 542)
+    stroke(d, [(lx, floor_y + 120), (lx, 560)], lw * 1.3, INK, 540, amp=0.4)
+    shape(d, ell_pts(lx, floor_y + 122, 34, 9, 20), tint((60, 70, 90)), lw * 0.8, 541)
+    shape(d, [(lx - 40, 560), (lx + 40, 560), (lx + 24, 500), (lx - 24, 500)], tint((255, 207, 112), 0.2), lw, 542)
     if night > 0:
-        d.polygon([(604 * R, 562 * R), (676 * R, 562 * R), (720 * R, 760 * R), (560 * R, 760 * R)], fill=(255, 232, 150, int(110 * night)))
+        d.polygon([((lx - 36) * R, 562 * R), ((lx + 36) * R, 562 * R), ((lx + 80) * R, 760 * R), ((lx - 80) * R, 760 * R)], fill=(255, 232, 150, int(110 * night)))
     # rug
     shape(d, ell_pts(360, floor_y + 230, 300, 55, 48), tint((150, 140, 230)), lw, 550)
     shape(d, ell_pts(360, floor_y + 230, 250, 36, 40), None, 2.4, 551)
