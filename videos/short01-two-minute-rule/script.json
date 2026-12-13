@@ -1,0 +1,80 @@
+{
+ "title": "Why you can't start anything (the 2-minute fix)",
+ "tail": 3.2,
+ "rate": "+6%",
+ "lines": [
+  {
+   "shot": 1,
+   "speaker": "main",
+   "voice": "en-US-AndrewNeural",
+   "at": 0.35,
+   "text": "I have five things to do today."
+  },
+  {
+   "shot": 1,
+   "speaker": "main",
+   "voice": "en-US-AndrewNeural",
+   "at": 2.2,
+   "text": "I'll start in a minute."
+  },
+  {
+   "shot": 2,
+   "speaker": "main",
+   "voice": "en-US-AndrewNeural",
+   "at": 6.9,
+   "text": "Wait. It's night already?!",
+   "caption": "Wait. It's night already?!"
+  },
+  {
+   "shot": 3,
+   "speaker": "friend",
+   "voice": "en-US-ChristopherNeural",
+   "at": 9.3,
+   "text": "You don't need motivation. You need two minutes."
+  },
+  {
+   "shot": 3,
+   "speaker": "main",
+   "voice": "en-US-AndrewNeural",
+   "at": 12.6,
+   "text": "Two minutes?"
+  },
+  {
+   "shot": 3,
+   "speaker": "friend",
+   "voice": "en-US-ChristopherNeural",
+   "at": 13.7,
+   "text": "Pick one task. Do it for just two minutes. Starting is the hardest part."
+  },
+  {
+   "shot": 4,
+   "speaker": "main",
+   "voice": "en-US-AndrewNeural",
+   "at": 24.6,
+   "text": "Wait. I just did twenty-five minutes!"
+  },
+  {
+   "shot": 4,
+   "speaker": "friend",
+   "voice": "en-US-ChristopherNeural",
+   "at": 27.4,
+   "text": "That's the trick. Just start."
+  }
+ ],
+ "slug": "why-you-cant-start",
+ "music": "bgm-fluffing-a-duck",
+ "music_volume": 0.32,
+ "cover_t": 8.05,
+ "cover_text": "Why you\ncan't start",
+ "description": "Five tasks, zero done? You don't need more motivation. You need two minutes.\nPick ONE task and commit to just 2 minutes. Starting is the hardest part, and once you start you usually keep going.",
+ "hashtags": [
+  "shorts",
+  "productivity",
+  "procrastination",
+  "2minuterule",
+  "studytips",
+  "motivation"
+ ],
+ "pinned_comment": "Which task are you starting for 2 minutes today?",
+ "cover_y": 240
+}

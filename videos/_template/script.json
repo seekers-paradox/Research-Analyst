@@ -1,0 +1,32 @@
+{
+ "title": "TITLE (under 60 chars, a question or a pain point)",
+ "slug": "my-short",
+ "tail": 3.2,
+ "rate": "+6%",
+ "music": "bgm-fluffing-a-duck",
+ "music_volume": 0.32,
+ "cover_t": 1.0,
+ "cover_y": 240,
+ "cover_text": "BIG HOOK\nTWO LINES",
+ "description": "Line 1: the problem.\nLine 2: the fix.",
+ "hashtags": [
+  "shorts"
+ ],
+ "pinned_comment": "A question for viewers?",
+ "lines": [
+  {
+   "shot": 1,
+   "speaker": "main",
+   "voice": "en-US-AndrewNeural",
+   "at": 0.35,
+   "text": "Hook line: the relatable problem."
+  },
+  {
+   "shot": 2,
+   "speaker": "friend",
+   "voice": "en-US-ChristopherNeural",
+   "at": 3.0,
+   "text": "The fix, in one sentence."
+  }
+ ]
+}

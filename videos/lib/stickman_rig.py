@@ -23,7 +23,7 @@ BASE = dict(lean=0.0, tilt=0.0, slump=0.0, look=(0.0, 0.0), hop=0.0, squash=0.0,
             l_sh=-20.0, l_el=-6.0, r_sh=20.0, r_el=6.0,
             l_hip=-17.0, l_kn=0.0, r_hip=17.0, r_kn=0.0,
             wave=0.0, flail=0.0, bounce=0.0, shake=0.0,
-            l_ik=0.0, r_ik=0.0, walk=0.0)
+            l_ik=0.0, r_ik=0.0, walk=0.0, seat=0.0)
 
 POSES = {
     'idle':      {},
@@ -45,6 +45,13 @@ POSES = {
     'fists':     dict(l_sh=-70, l_el=-105, r_sh=70, r_el=105, shake=1.0, l_hip=-22, r_hip=22),
     'reach':     dict(r_sh=110, r_el=-10, l_sh=-35, lean=8, look=(0.5, 0.0)),
     'hold':      dict(l_sh=-55, l_el=95, r_sh=55, r_el=-95),          # holding something in front
+    'sit':       dict(seat=1.0, l_hip=84, l_kn=-86, r_hip=92, r_kn=-90, lean=-6, l_sh=-8, r_sh=24, r_el=10),
+    'sit_phone': dict(seat=1.0, l_hip=84, l_kn=-86, r_hip=92, r_kn=-90, lean=4, l_sh=-8, r_sh=40, r_el=122,
+                      tilt=8, look=(0.5, 0.4)),
+    'sit_slump': dict(seat=1.0, l_hip=80, l_kn=-82, r_hip=88, r_kn=-86, lean=-14, slump=0.8, l_sh=-10, r_sh=12),
+    'sit_read':  dict(seat=1.0, l_hip=84, l_kn=-86, r_hip=92, r_kn=-90, lean=2, l_sh=-30, l_el=110, r_sh=36, r_el=-104,
+                      tilt=10, look=(0.0, 0.45)),
+    'read':      dict(l_sh=-40, l_el=105, r_sh=40, r_el=-100, tilt=10, look=(0.0, 0.45)),
 }
 
 # ---------------------------------------------------------------- faces
@@ -119,6 +126,8 @@ class Rig:
         sq = s.get('squash', 0.0)                    # +squash = flatten, -squash = stretch
         sy, sx = 1 - 0.18 * sq, 1 + 0.12 * sq
         leg = (self.thigh + self.shin) * math.cos(math.radians((abs(s['l_hip']) + abs(s['r_hip'])) / 2)) * sy
+        if s.get('seat', 0.0) > 0:               # sitting: hips rest at seat height (= shin length, feet on the floor)
+            leg = lerp(leg, self.shin * 1.02, clamp(s['seat']))
         hip = (x + s.get('shake_dx', 0.0), ground - leg - s['hop'])
         slump = s['slump']
         lean = s['lean'] + 3 * slump
@@ -448,7 +457,7 @@ def heart(cx, cy, s):
 
 # ---------------------------------------------------------------- acting timeline
 ANGLE_KEYS = ('lean', 'tilt', 'slump', 'l_sh', 'l_el', 'r_sh', 'r_el', 'l_hip', 'l_kn', 'r_hip', 'r_kn',
-              'wave', 'flail', 'bounce', 'shake', 'l_ik', 'r_ik')
+              'wave', 'flail', 'bounce', 'shake', 'l_ik', 'r_ik', 'seat')
 STICKY = ('l_target', 'r_target', 'l_prop', 'r_prop', 'l_bend', 'r_bend')
 
 
@@ -544,7 +553,7 @@ class Timeline:
         face, vx = self.face_at(t)
         s['face'], s['vx'] = face, vx
         # --- walk cycle (automatic while moving)
-        wk = clamp(abs(vx) / 70)
+        wk = clamp(abs(vx) / 70) * (1 - clamp(s.get('seat', 0.0)))
         if wk > 0.01:
             stride = self.stride or 95
             ph = s['x'] / stride * math.pi * 2 * face

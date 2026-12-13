@@ -1,0 +1,216 @@
+#!/usr/bin/env python3
+"""One command from script to upload-ready Short.
+
+    python3 videos/make.py short01-two-minute-rule            # voices (if script changed) -> render -> mix -> QA -> cover -> metadata
+    python3 videos/make.py short01-two-minute-rule --only mix,qa
+
+Project folder needs script.json (dialogue lines + publishing fields) and render.py (scene).
+script.json publishing fields: title, music, cover_t, cover_text, description, hashtags, slug.
+Outputs in <project>/out/: <slug>.mp4, cover.png, qa.json, and <project>/UPLOAD.md.
+"""
+import argparse, json, os, re, subprocess, sys, time
+
+VIDEOS = os.path.dirname(os.path.abspath(__file__))
+LIB = os.path.join(VIDEOS, 'lib')
+AUDIO = os.path.join(VIDEOS, '../stickman-video-director/skills/directing-stickman-videos/assets/b-audio-library')
+SFXF = {'select': 'kenney-interface/select_001.ogg', 'drop': 'kenney-interface/drop_002.ogg',
+        'click': 'kenney-interface/click_001.ogg', 'thunk': 'kenney-interface/drop_004.ogg',
+        'pop': 'rubberduck-water-40/bubble_02.ogg', 'whoosh': 'artisticdude-swishes/swish-7.wav',
+        'ding': 'kenney-interface/confirmation_002.ogg'}
+SFX_CREDIT = 'Sound effects: Kenney, artisticdude, rubberduck (CC0).'
+FONT = os.path.join(VIDEOS, 'assets/fonts/Fredoka.ttf')
+
+
+def sh(cmd, **kw):
+    print('  $', ' '.join(str(c) for c in cmd)[:160])
+    return subprocess.run(cmd, check=True, **kw)
+
+
+def probe(path):
+    out = subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration:stream=codec_type,width,height,r_frame_rate',
+                                   '-of', 'json', path])
+    return json.loads(out)
+
+
+def loudness(path):
+    err = subprocess.run(['ffmpeg', '-nostats', '-i', path, '-af', 'ebur128=peak=true', '-f', 'null', '-'],
+                         capture_output=True, text=True).stderr
+    summ = err[err.rfind('Summary:'):]
+    i = float(re.search(r'I:\s+(-?[\d.]+) LUFS', summ).group(1))
+    tp = float(re.search(r'Peak:\s+(-?[\d.]+) dBFS', summ).group(1))
+    return i, tp
+
+
+def music_credit(track_id):
+    txt = open(os.path.join(AUDIO, 'CREDITS.md'), encoding='utf-8').read()
+    m = re.search(r'### .*`' + re.escape(track_id) + r'`\n\n(.*?)\n(?:Evidence|###)', txt, re.S)
+    if not m:
+        return None
+    keep = [ln for ln in m.group(1).strip().splitlines() if ln.strip() and not ln.startswith(('Library copy', 'License:'))]
+    return '\n'.join(keep)
+
+
+# ---------------------------------------------------------------- steps
+def step_voice(P, S, force=False):
+    tim = os.path.join(P, 'audio/chapter_timings.json')
+    if not force and os.path.exists(tim) and os.path.getmtime(tim) > os.path.getmtime(os.path.join(P, 'script.json')):
+        print('  voices up to date')
+        return
+    env = dict(os.environ, SSL_CERT_FILE=os.environ.get('SSL_CERT_FILE', '/root/.ccr/ca-bundle.crt'))
+    sh([sys.executable, os.path.join(LIB, 'narrate_dialogue.py')], cwd=P, env=env)
+
+
+def step_render(P, S, jobs):
+    sh([sys.executable, 'render.py', '--jobs', str(jobs)], cwd=P)
+
+
+def step_mix(P, S):
+    ev = json.load(open(os.path.join(P, 'events.json')))
+    T = json.load(open(os.path.join(P, 'audio/chapter_timings.json')))
+    dur = T['duration']
+    music = os.path.join(AUDIO, 'audio/music', S.get('music', 'bgm-fluffing-a-duck') + '.mp3')
+    ins = ['-i', os.path.join(P, 'out/video_silent.mp4'), '-i', os.path.join(P, 'audio/narration_chapters.wav'),
+           '-stream_loop', '-1', '-i', music]
+    mv = S.get('music_volume', 0.32)
+    fl = [f'[1:a]atrim=0:{dur},asetpts=PTS-STARTPTS,aresample=48000,asplit=2[nar][key]',
+          f'[2:a]atrim=0:{dur},asetpts=PTS-STARTPTS,aresample=48000,volume={mv},afade=t=in:d=0.5,afade=t=out:st={dur - 1.8}:d=1.8[m0]',
+          # duck the music under speech (sidechain) so dialogue stays clear and music can sit louder between lines
+          '[m0][key]sidechaincompress=threshold=0.02:ratio=8:attack=20:release=350[mus]']
+    labels = ['[nar]', '[mus]']
+    sfx = [s for s in ev.get('sfx', []) if s[1] < dur - 0.2]
+    for i, (kind, t, vol) in enumerate(sfx):
+        ins += ['-i', os.path.join(AUDIO, 'audio', SFXF[kind])]
+        fl.append(f'[{3 + i}:a]aresample=48000,aformat=channel_layouts=mono,volume={vol},adelay={int(t * 1000)}[s{i}]')
+        labels.append(f'[s{i}]')
+    fl.append(''.join(labels) + f'amix=inputs={len(labels)}:normalize=0:duration=first[a]')
+    raw = os.path.join(P, 'out/_mix.wav')
+    sh(['ffmpeg', '-v', 'error', '-y', *ins, '-filter_complex', ';'.join(fl), '-map', '[a]', '-t', str(dur),
+        '-ar', '48000', '-ac', '2', raw])
+    # two-pass loudness: measure, then apply exact gain + a peak limiter (single-pass loudnorm undershoots on short clips)
+    i, _ = loudness(raw)
+    gain = S.get('target_lufs', -14.0) - i
+    out = os.path.join(P, f"out/{S['slug']}.mp4")
+    sh(['ffmpeg', '-v', 'error', '-y', '-i', os.path.join(P, 'out/video_silent.mp4'), '-i', raw, '-map', '0:v', '-map', '1:a',
+        '-af', f'volume={gain:.2f}dB,alimiter=limit=0.85:level=false', '-dn',
+        '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', out])
+    os.remove(raw)
+
+
+def step_qa(P, S):
+    out = os.path.join(P, f"out/{S['slug']}.mp4")
+    pr = probe(out)
+    v = [s for s in pr['streams'] if s['codec_type'] == 'video'][0]
+    dur = float(pr['format']['duration'])
+    lufs, tp = loudness(out)
+    ev = json.load(open(os.path.join(P, 'events.json')))
+    checks = {
+        'vertical_1080x1920': (v['width'], v['height']) == (1080, 1920),
+        'fps_30': v['r_frame_rate'] == '30/1',
+        'has_audio': any(s['codec_type'] == 'audio' for s in pr['streams']),
+        'duration_under_60s': dur <= 60.0,
+        'loudness_-14_LUFS_±1.5': abs(lufs + 14) <= 1.5,
+        'true_peak_below_-1dB': tp <= -1.0,
+        'hook_text_in_first_second': any(k in ('pop',) and t < 1.0 for k, t, _ in ev.get('sfx', [])),
+        'music_credit_found': music_credit(S.get('music', 'bgm-fluffing-a-duck')) is not None,
+    }
+    rep = dict(file=os.path.basename(out), duration=round(dur, 2), lufs=lufs, true_peak=tp, checks=checks,
+               passed=all(checks.values()))
+    json.dump(rep, open(os.path.join(P, 'out/qa.json'), 'w'), indent=1)
+    for k, ok in checks.items():
+        print(f"  {'PASS' if ok else 'FAIL'}  {k}")
+    print(f'  duration {dur:.2f}s  loudness {lufs} LUFS  true peak {tp} dBFS')
+    return rep['passed']
+
+
+def step_cover(P, S):
+    """Cover / thumbnail: a strong frame + big title text (use it as the Shorts cover or for other platforms)."""
+    from PIL import Image, ImageDraw, ImageFont
+    t = S.get('cover_t', 1.0)
+    sh([sys.executable, 'render.py', '--frames', str(t)], cwd=P, stdout=subprocess.DEVNULL, env=dict(os.environ, COVER='1'))
+    fr = os.path.join(P, f'out/frame_{t:05.2f}.png')
+    im = Image.open(fr).convert('RGB')
+    d = ImageDraw.Draw(im)
+    lines = S.get('cover_text', S['title']).upper().split('\n')
+    size = 120
+    f = ImageFont.truetype(FONT, size)
+    f.set_variation_by_name('Bold')
+    y = S.get('cover_y', 250)
+    for i, ln in enumerate(lines):
+        col = (255, 214, 0) if i == len(lines) - 1 else (255, 255, 255)
+        d.text((540, y), ln, font=f, fill=col, anchor='mm', stroke_width=14, stroke_fill=(34, 30, 44))
+        y += int(size * 1.12)
+    im.save(os.path.join(P, 'out/cover.png'))
+    os.remove(fr)
+
+
+def step_meta(P, S):
+    credit = music_credit(S.get('music', 'bgm-fluffing-a-duck')) or ''
+    tags = ' '.join('#' + h.lstrip('#') for h in S.get('hashtags', []))
+    desc = S.get('description', '').strip()
+    md = f"""# Upload sheet: {S['title']}
+
+**File:** `out/{S['slug']}.mp4` (9:16, 1080x1920, 30 fps)
+**Cover:** `out/cover.png`, or pick the frame at {S.get('cover_t', 1.0)} s in the YouTube app.
+
+## Title
+{S['title']}
+
+## Description (paste as is)
+{desc}
+
+{tags}
+
+Music: {credit.splitlines()[0] if credit else ''}
+{chr(10).join(credit.splitlines()[1:])}
+(Music trimmed and mixed under dialogue.)
+{SFX_CREDIT}
+Voices: Microsoft Edge text-to-speech.
+
+## Settings checklist
+- Made for kids: **No** (unless you decide otherwise)
+- Altered or synthetic content: **Yes**. The voices are synthetic, so disclose this when YouTube asks.
+- Add to playlist: your series playlist
+- Pin a comment asking a question to drive replies, e.g. "{S.get('pinned_comment', 'Which task are you starting for 2 minutes today?')}"
+"""
+    open(os.path.join(P, 'UPLOAD.md'), 'w').write(md)
+    print('  wrote UPLOAD.md')
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('project')
+    ap.add_argument('--only', default='voice,render,mix,qa,cover,meta')
+    ap.add_argument('--jobs', type=int, default=os.cpu_count() or 2)
+    ap.add_argument('--force-voice', action='store_true')
+    a = ap.parse_args()
+    P = os.path.join(VIDEOS, a.project) if not os.path.isabs(a.project) else a.project
+    S = json.load(open(os.path.join(P, 'script.json')))
+    S.setdefault('slug', os.path.basename(P.rstrip('/')))
+    steps = a.only.split(',')
+    t0 = time.time()
+    for st in ('voice', 'render', 'mix', 'qa', 'cover', 'meta'):
+        if st not in steps:
+            continue
+        print(f'[{st}]')
+        if st == 'voice':
+            step_voice(P, S, a.force_voice)
+        elif st == 'render':
+            step_render(P, S, a.jobs)
+        elif st == 'mix':
+            step_mix(P, S)
+        elif st == 'qa':
+            ok = step_qa(P, S)
+            if not ok:
+                print('  QA FAILED: see out/qa.json')
+        elif st == 'cover':
+            step_cover(P, S)
+        elif st == 'meta':
+            step_meta(P, S)
+    sil = os.path.join(P, 'out/video_silent.mp4')
+    if 'mix' in steps and os.path.exists(sil):
+        os.remove(sil)
+    print(f'done in {time.time() - t0:.0f}s')
+
+
+if __name__ == '__main__':
+    main()
