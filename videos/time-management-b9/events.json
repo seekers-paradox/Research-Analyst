@@ -1,0 +1,319 @@
+{
+ "sfx": [
+  [
+   "whoosh",
+   4.3374999999999995,
+   0.35
+  ],
+  [
+   "select",
+   14.430800000000001,
+   0.35
+  ],
+  [
+   "drop",
+   15.2508,
+   0.42
+  ],
+  [
+   "click",
+   15.4708,
+   0.3
+  ],
+  [
+   "select",
+   20.3047,
+   0.35
+  ],
+  [
+   "drop",
+   20.974700000000002,
+   0.42
+  ],
+  [
+   "click",
+   21.1947,
+   0.3
+  ],
+  [
+   "select",
+   22.538,
+   0.35
+  ],
+  [
+   "drop",
+   23.208000000000002,
+   0.42
+  ],
+  [
+   "click",
+   23.428,
+   0.3
+  ],
+  [
+   "select",
+   24.810000000000002,
+   0.35
+  ],
+  [
+   "drop",
+   25.480000000000004,
+   0.42
+  ],
+  [
+   "click",
+   25.700000000000003,
+   0.3
+  ],
+  [
+   "select",
+   27.1868,
+   0.35
+  ],
+  [
+   "drop",
+   27.856800000000003,
+   0.42
+  ],
+  [
+   "click",
+   28.076800000000002,
+   0.3
+  ],
+  [
+   "select",
+   34.84649999999999,
+   0.35
+  ],
+  [
+   "drop",
+   35.616499999999995,
+   0.42
+  ],
+  [
+   "click",
+   35.836499999999994,
+   0.3
+  ],
+  [
+   "select",
+   36.1065,
+   0.35
+  ],
+  [
+   "drop",
+   36.8265,
+   0.42
+  ],
+  [
+   "click",
+   37.0465,
+   0.3
+  ],
+  [
+   "select",
+   43.10009999999999,
+   0.35
+  ],
+  [
+   "drop",
+   43.9201,
+   0.42
+  ],
+  [
+   "click",
+   44.1401,
+   0.3
+  ],
+  [
+   "ding",
+   46.6105,
+   0.4
+  ],
+  [
+   "pop",
+   57.4884,
+   0.25
+  ]
+ ],
+ "drags": [
+  {
+   "object": "big goal box",
+   "reason": "urgent noise pushes the important goal aside",
+   "source": [
+    830,
+    270
+   ],
+   "dest": [
+    1070,
+    465
+   ],
+   "acquire": 14.27,
+   "move": [
+    14.55,
+    15.25
+   ],
+   "release": 15.47
+  },
+  {
+   "object": "task card \"deadline\"",
+   "reason": "sort into do quadrant",
+   "source": [
+    62,
+    322
+   ],
+   "dest": [
+    512,
+    187
+   ],
+   "acquire": 20.14,
+   "move": [
+    20.42,
+    20.97
+   ],
+   "release": 21.19
+  },
+  {
+   "object": "task card \"exercise\"",
+   "reason": "sort into schedule quadrant",
+   "source": [
+    62,
+    322
+   ],
+   "dest": [
+    762,
+    187
+   ],
+   "acquire": 22.38,
+   "move": [
+    22.66,
+    23.21
+   ],
+   "release": 23.43
+  },
+  {
+   "object": "task card \"meeting\"",
+   "reason": "sort into delegate quadrant",
+   "source": [
+    62,
+    322
+   ],
+   "dest": [
+    512,
+    367
+   ],
+   "acquire": 24.65,
+   "move": [
+    24.93,
+    25.48
+   ],
+   "release": 25.7
+  },
+  {
+   "object": "task card \"scrolling\"",
+   "reason": "sort into delete quadrant",
+   "source": [
+    62,
+    322
+   ],
+   "dest": [
+    762,
+    367
+   ],
+   "acquire": 27.03,
+   "move": [
+    27.31,
+    27.86
+   ],
+   "release": 28.08
+  },
+  {
+   "object": "big rock \"deep work\"",
+   "reason": "big rocks go in first",
+   "source": [
+    928,
+    161
+   ],
+   "dest": [
+    540,
+    351
+   ],
+   "acquire": 34.69,
+   "move": [
+    34.97,
+    35.62
+   ],
+   "release": 35.84
+  },
+  {
+   "object": "big rock \"family\"",
+   "reason": "second big rock in",
+   "source": [
+    965,
+    330
+   ],
+   "dest": [
+    610,
+    250
+   ],
+   "acquire": 35.95,
+   "move": [
+    36.23,
+    36.83
+   ],
+   "release": 37.05
+  },
+  {
+   "object": "90-minute focus block",
+   "reason": "block the time on the calendar",
+   "source": [
+    840,
+    130
+   ],
+   "dest": [
+    445,
+    210
+   ],
+   "acquire": 42.94,
+   "move": [
+    43.22,
+    43.92
+   ],
+   "release": 44.14
+  }
+ ],
+ "cuts": {
+  "1": 0.0,
+  "2": 8.3,
+  "3": 17.1,
+  "4": 29.6,
+  "5": 39.6,
+  "6": 48.8
+ },
+ "late": [
+  [
+   2,
+   "urgent",
+   10.01,
+   10.81
+  ],
+  [
+   2,
+   "goal",
+   11.14,
+   11.76
+  ],
+  [
+   4,
+   "rocks",
+   30.87,
+   31.41
+  ],
+  [
+   4,
+   "pebbles",
+   36.11,
+   37.11
+  ]
+ ]
+}

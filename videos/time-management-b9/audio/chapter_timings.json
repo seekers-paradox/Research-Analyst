@@ -1,0 +1,886 @@
+{
+ "voice": "en-US-BrianNeural",
+ "rate": "+0%",
+ "lead": 0.5,
+ "gap": 2.7,
+ "tail": 4.6,
+ "duration": 59.184,
+ "shots": [
+  {
+   "shot": 1,
+   "speech_start": 0.5,
+   "speech_end": 6.956
+  },
+  {
+   "shot": 2,
+   "speech_start": 9.656,
+   "speech_end": 15.728
+  },
+  {
+   "shot": 3,
+   "speech_start": 18.428,
+   "speech_end": 27.524
+  },
+  {
+   "shot": 4,
+   "speech_start": 30.224,
+   "speech_end": 38.048
+  },
+  {
+   "shot": 5,
+   "speech_start": 40.748,
+   "speech_end": 47.42
+  },
+  {
+   "shot": 6,
+   "speech_start": 50.12,
+   "speech_end": 54.584
+  }
+ ],
+ "captions": [
+  {
+   "line": 0,
+   "shot": 1,
+   "text": "You get the same twenty-four hours as everyone else.",
+   "start": 0.6,
+   "end": 3.075
+  },
+  {
+   "line": 1,
+   "shot": 1,
+   "text": "So why does your day vanish",
+   "start": 3.438,
+   "end": 4.812
+  },
+  {
+   "line": 2,
+   "shot": 1,
+   "text": "before you've done anything that matters?",
+   "start": 4.825,
+   "end": 6.575
+  },
+  {
+   "line": 3,
+   "shot": 2,
+   "text": "Because urgent things shout,",
+   "start": 9.756,
+   "end": 11.069
+  },
+  {
+   "line": 4,
+   "shot": 2,
+   "text": "and important things whisper.",
+   "start": 11.106,
+   "end": 12.381
+  },
+  {
+   "line": 5,
+   "shot": 2,
+   "text": "Emails, pings and tiny fires",
+   "start": 12.744,
+   "end": 14.494
+  },
+  {
+   "line": 6,
+   "shot": 2,
+   "text": "eat your whole morning.",
+   "start": 14.506,
+   "end": 15.356
+  },
+  {
+   "line": 7,
+   "shot": 3,
+   "text": "So sort first.",
+   "start": 18.528,
+   "end": 19.578
+  },
+  {
+   "line": 8,
+   "shot": 3,
+   "text": "Urgent and important? Do it now.",
+   "start": 19.941,
+   "end": 21.941
+  },
+  {
+   "line": 9,
+   "shot": 3,
+   "text": "Important but not urgent? Schedule it.",
+   "start": 22.303,
+   "end": 24.641
+  },
+  {
+   "line": 10,
+   "shot": 3,
+   "text": "Everything else: delegate it, or delete it.",
+   "start": 25.003,
+   "end": 27.141
+  },
+  {
+   "line": 11,
+   "shot": 4,
+   "text": "Then put the big rocks in first.",
+   "start": 30.324,
+   "end": 32.149
+  },
+  {
+   "line": 12,
+   "shot": 4,
+   "text": "Fill your jar with sand, and the rocks never fit.",
+   "start": 32.511,
+   "end": 34.774
+  },
+  {
+   "line": 13,
+   "shot": 4,
+   "text": "Rocks first,",
+   "start": 35.136,
+   "end": 35.924
+  },
+  {
+   "line": 14,
+   "shot": 4,
+   "text": "and the small stuff flows around them.",
+   "start": 36.024,
+   "end": 37.687
+  },
+  {
+   "line": 15,
+   "shot": 5,
+   "text": "Finally, protect that time.",
+   "start": 40.848,
+   "end": 42.286
+  },
+  {
+   "line": 16,
+   "shot": 5,
+   "text": "Block ninety minutes, silence your phone,",
+   "start": 42.648,
+   "end": 44.836
+  },
+  {
+   "line": 17,
+   "shot": 5,
+   "text": "and work on one thing until the timer rings.",
+   "start": 44.911,
+   "end": 47.048
+  },
+  {
+   "line": 18,
+   "shot": 6,
+   "text": "Time management isn't about doing more.",
+   "start": 50.22,
+   "end": 52.07
+  },
+  {
+   "line": 19,
+   "shot": 6,
+   "text": "It's about doing what matters, first.",
+   "start": 52.433,
+   "end": 54.208
+  }
+ ],
+ "words": [
+  {
+   "word": "You",
+   "s": 0.6,
+   "e": 0.775,
+   "shot": 1
+  },
+  {
+   "word": "get",
+   "s": 0.7875,
+   "e": 0.925,
+   "shot": 1
+  },
+  {
+   "word": "the",
+   "s": 0.9375,
+   "e": 1.0125,
+   "shot": 1
+  },
+  {
+   "word": "same",
+   "s": 1.025,
+   "e": 1.275,
+   "shot": 1
+  },
+  {
+   "word": "twenty-four",
+   "s": 1.2875,
+   "e": 1.85,
+   "shot": 1
+  },
+  {
+   "word": "hours",
+   "s": 1.8625,
+   "e": 2.2,
+   "shot": 1
+  },
+  {
+   "word": "as",
+   "s": 2.2125,
+   "e": 2.375,
+   "shot": 1
+  },
+  {
+   "word": "everyone",
+   "s": 2.3875,
+   "e": 2.725,
+   "shot": 1
+  },
+  {
+   "word": "else",
+   "s": 2.7375,
+   "e": 3.075,
+   "shot": 1
+  },
+  {
+   "word": "So",
+   "s": 3.4375,
+   "e": 3.7375,
+   "shot": 1
+  },
+  {
+   "word": "why",
+   "s": 3.75,
+   "e": 3.9125,
+   "shot": 1
+  },
+  {
+   "word": "does",
+   "s": 3.925,
+   "e": 4.0625,
+   "shot": 1
+  },
+  {
+   "word": "your",
+   "s": 4.075,
+   "e": 4.1875,
+   "shot": 1
+  },
+  {
+   "word": "day",
+   "s": 4.2,
+   "e": 4.375,
+   "shot": 1
+  },
+  {
+   "word": "vanish",
+   "s": 4.3875,
+   "e": 4.8125,
+   "shot": 1
+  },
+  {
+   "word": "before",
+   "s": 4.825,
+   "e": 5.1875,
+   "shot": 1
+  },
+  {
+   "word": "you've",
+   "s": 5.2,
+   "e": 5.3375,
+   "shot": 1
+  },
+  {
+   "word": "done",
+   "s": 5.35,
+   "e": 5.5875,
+   "shot": 1
+  },
+  {
+   "word": "anything",
+   "s": 5.6,
+   "e": 5.975,
+   "shot": 1
+  },
+  {
+   "word": "that",
+   "s": 5.9875,
+   "e": 6.0875,
+   "shot": 1
+  },
+  {
+   "word": "matters",
+   "s": 6.1,
+   "e": 6.575,
+   "shot": 1
+  },
+  {
+   "word": "Because",
+   "s": 9.756,
+   "e": 10.081000000000001,
+   "shot": 2
+  },
+  {
+   "word": "urgent",
+   "s": 10.106,
+   "e": 10.431000000000001,
+   "shot": 2
+  },
+  {
+   "word": "things",
+   "s": 10.4435,
+   "e": 10.6685,
+   "shot": 2
+  },
+  {
+   "word": "shout",
+   "s": 10.681000000000001,
+   "e": 11.0685,
+   "shot": 2
+  },
+  {
+   "word": "and",
+   "s": 11.106,
+   "e": 11.231,
+   "shot": 2
+  },
+  {
+   "word": "important",
+   "s": 11.243500000000001,
+   "e": 11.668500000000002,
+   "shot": 2
+  },
+  {
+   "word": "things",
+   "s": 11.681000000000001,
+   "e": 11.918500000000002,
+   "shot": 2
+  },
+  {
+   "word": "whisper",
+   "s": 11.931000000000001,
+   "e": 12.381,
+   "shot": 2
+  },
+  {
+   "word": "Emails",
+   "s": 12.743500000000001,
+   "e": 13.281,
+   "shot": 2
+  },
+  {
+   "word": "pings",
+   "s": 13.3185,
+   "e": 13.6435,
+   "shot": 2
+  },
+  {
+   "word": "and",
+   "s": 13.656,
+   "e": 13.743500000000001,
+   "shot": 2
+  },
+  {
+   "word": "tiny",
+   "s": 13.756,
+   "e": 14.081,
+   "shot": 2
+  },
+  {
+   "word": "fires",
+   "s": 14.0935,
+   "e": 14.493500000000001,
+   "shot": 2
+  },
+  {
+   "word": "eat",
+   "s": 14.506,
+   "e": 14.618500000000001,
+   "shot": 2
+  },
+  {
+   "word": "your",
+   "s": 14.631,
+   "e": 14.756,
+   "shot": 2
+  },
+  {
+   "word": "whole",
+   "s": 14.7685,
+   "e": 14.981000000000002,
+   "shot": 2
+  },
+  {
+   "word": "morning",
+   "s": 14.993500000000001,
+   "e": 15.356000000000002,
+   "shot": 2
+  },
+  {
+   "word": "So",
+   "s": 18.528000000000002,
+   "e": 18.828,
+   "shot": 3
+  },
+  {
+   "word": "sort",
+   "s": 18.840500000000002,
+   "e": 19.103,
+   "shot": 3
+  },
+  {
+   "word": "first",
+   "s": 19.1155,
+   "e": 19.578,
+   "shot": 3
+  },
+  {
+   "word": "Urgent",
+   "s": 19.9405,
+   "e": 20.378,
+   "shot": 3
+  },
+  {
+   "word": "and",
+   "s": 20.3905,
+   "e": 20.478,
+   "shot": 3
+  },
+  {
+   "word": "important",
+   "s": 20.4905,
+   "e": 20.9905,
+   "shot": 3
+  },
+  {
+   "word": "Do",
+   "s": 21.353,
+   "e": 21.5155,
+   "shot": 3
+  },
+  {
+   "word": "it",
+   "s": 21.528000000000002,
+   "e": 21.6155,
+   "shot": 3
+  },
+  {
+   "word": "now",
+   "s": 21.628,
+   "e": 21.9405,
+   "shot": 3
+  },
+  {
+   "word": "Important",
+   "s": 22.303,
+   "e": 22.878,
+   "shot": 3
+  },
+  {
+   "word": "but",
+   "s": 22.890500000000003,
+   "e": 23.003,
+   "shot": 3
+  },
+  {
+   "word": "not",
+   "s": 23.015500000000003,
+   "e": 23.253,
+   "shot": 3
+  },
+  {
+   "word": "urgent",
+   "s": 23.265500000000003,
+   "e": 23.6655,
+   "shot": 3
+  },
+  {
+   "word": "Schedule",
+   "s": 24.028,
+   "e": 24.515500000000003,
+   "shot": 3
+  },
+  {
+   "word": "it",
+   "s": 24.528,
+   "e": 24.640500000000003,
+   "shot": 3
+  },
+  {
+   "word": "Everything",
+   "s": 25.003,
+   "e": 25.4655,
+   "shot": 3
+  },
+  {
+   "word": "else",
+   "s": 25.478,
+   "e": 25.8155,
+   "shot": 3
+  },
+  {
+   "word": "delegate",
+   "s": 25.878,
+   "e": 26.328000000000003,
+   "shot": 3
+  },
+  {
+   "word": "it",
+   "s": 26.3405,
+   "e": 26.4655,
+   "shot": 3
+  },
+  {
+   "word": "or",
+   "s": 26.603,
+   "e": 26.703000000000003,
+   "shot": 3
+  },
+  {
+   "word": "delete",
+   "s": 26.7155,
+   "e": 27.028,
+   "shot": 3
+  },
+  {
+   "word": "it",
+   "s": 27.0405,
+   "e": 27.140500000000003,
+   "shot": 3
+  },
+  {
+   "word": "Then",
+   "s": 30.324,
+   "e": 30.6615,
+   "shot": 4
+  },
+  {
+   "word": "put",
+   "s": 30.674,
+   "e": 30.8365,
+   "shot": 4
+  },
+  {
+   "word": "the",
+   "s": 30.849,
+   "e": 30.9365,
+   "shot": 4
+  },
+  {
+   "word": "big",
+   "s": 30.949,
+   "e": 31.1615,
+   "shot": 4
+  },
+  {
+   "word": "rocks",
+   "s": 31.174,
+   "e": 31.5115,
+   "shot": 4
+  },
+  {
+   "word": "in",
+   "s": 31.524,
+   "e": 31.6615,
+   "shot": 4
+  },
+  {
+   "word": "first",
+   "s": 31.674,
+   "e": 32.149,
+   "shot": 4
+  },
+  {
+   "word": "Fill",
+   "s": 32.5115,
+   "e": 32.7615,
+   "shot": 4
+  },
+  {
+   "word": "your",
+   "s": 32.774,
+   "e": 32.8865,
+   "shot": 4
+  },
+  {
+   "word": "jar",
+   "s": 32.899,
+   "e": 33.099000000000004,
+   "shot": 4
+  },
+  {
+   "word": "with",
+   "s": 33.1115,
+   "e": 33.224000000000004,
+   "shot": 4
+  },
+  {
+   "word": "sand",
+   "s": 33.2365,
+   "e": 33.661500000000004,
+   "shot": 4
+  },
+  {
+   "word": "and",
+   "s": 33.6865,
+   "e": 33.824,
+   "shot": 4
+  },
+  {
+   "word": "the",
+   "s": 33.8365,
+   "e": 33.9365,
+   "shot": 4
+  },
+  {
+   "word": "rocks",
+   "s": 33.949,
+   "e": 34.286500000000004,
+   "shot": 4
+  },
+  {
+   "word": "never",
+   "s": 34.299,
+   "e": 34.549,
+   "shot": 4
+  },
+  {
+   "word": "fit",
+   "s": 34.5615,
+   "e": 34.774,
+   "shot": 4
+  },
+  {
+   "word": "Rocks",
+   "s": 35.1365,
+   "e": 35.536500000000004,
+   "shot": 4
+  },
+  {
+   "word": "first",
+   "s": 35.549,
+   "e": 35.924,
+   "shot": 4
+  },
+  {
+   "word": "and",
+   "s": 36.024,
+   "e": 36.1115,
+   "shot": 4
+  },
+  {
+   "word": "the",
+   "s": 36.124,
+   "e": 36.199,
+   "shot": 4
+  },
+  {
+   "word": "small",
+   "s": 36.2115,
+   "e": 36.524,
+   "shot": 4
+  },
+  {
+   "word": "stuff",
+   "s": 36.536500000000004,
+   "e": 36.8365,
+   "shot": 4
+  },
+  {
+   "word": "flows",
+   "s": 36.849000000000004,
+   "e": 37.1365,
+   "shot": 4
+  },
+  {
+   "word": "around",
+   "s": 37.149,
+   "e": 37.4615,
+   "shot": 4
+  },
+  {
+   "word": "them",
+   "s": 37.474000000000004,
+   "e": 37.6865,
+   "shot": 4
+  },
+  {
+   "word": "Finally",
+   "s": 40.848000000000006,
+   "e": 41.3605,
+   "shot": 5
+  },
+  {
+   "word": "protect",
+   "s": 41.38550000000001,
+   "e": 41.748000000000005,
+   "shot": 5
+  },
+  {
+   "word": "that",
+   "s": 41.76050000000001,
+   "e": 41.910500000000006,
+   "shot": 5
+  },
+  {
+   "word": "time",
+   "s": 41.923,
+   "e": 42.285500000000006,
+   "shot": 5
+  },
+  {
+   "word": "Block",
+   "s": 42.648,
+   "e": 43.023,
+   "shot": 5
+  },
+  {
+   "word": "ninety",
+   "s": 43.035500000000006,
+   "e": 43.310500000000005,
+   "shot": 5
+  },
+  {
+   "word": "minutes",
+   "s": 43.32300000000001,
+   "e": 43.785500000000006,
+   "shot": 5
+  },
+  {
+   "word": "silence",
+   "s": 43.873000000000005,
+   "e": 44.310500000000005,
+   "shot": 5
+  },
+  {
+   "word": "your",
+   "s": 44.32300000000001,
+   "e": 44.410500000000006,
+   "shot": 5
+  },
+  {
+   "word": "phone",
+   "s": 44.423,
+   "e": 44.8355,
+   "shot": 5
+  },
+  {
+   "word": "and",
+   "s": 44.910500000000006,
+   "e": 45.048,
+   "shot": 5
+  },
+  {
+   "word": "work",
+   "s": 45.060500000000005,
+   "e": 45.26050000000001,
+   "shot": 5
+  },
+  {
+   "word": "on",
+   "s": 45.273,
+   "e": 45.398,
+   "shot": 5
+  },
+  {
+   "word": "one",
+   "s": 45.410500000000006,
+   "e": 45.63550000000001,
+   "shot": 5
+  },
+  {
+   "word": "thing",
+   "s": 45.648,
+   "e": 45.910500000000006,
+   "shot": 5
+  },
+  {
+   "word": "until",
+   "s": 45.923,
+   "e": 46.19800000000001,
+   "shot": 5
+  },
+  {
+   "word": "the",
+   "s": 46.2105,
+   "e": 46.285500000000006,
+   "shot": 5
+  },
+  {
+   "word": "timer",
+   "s": 46.298,
+   "e": 46.648,
+   "shot": 5
+  },
+  {
+   "word": "rings",
+   "s": 46.660500000000006,
+   "e": 47.048,
+   "shot": 5
+  },
+  {
+   "word": "Time",
+   "s": 50.220000000000006,
+   "e": 50.50750000000001,
+   "shot": 6
+  },
+  {
+   "word": "management",
+   "s": 50.52,
+   "e": 51.00750000000001,
+   "shot": 6
+  },
+  {
+   "word": "isn't",
+   "s": 51.02,
+   "e": 51.25750000000001,
+   "shot": 6
+  },
+  {
+   "word": "about",
+   "s": 51.27,
+   "e": 51.470000000000006,
+   "shot": 6
+  },
+  {
+   "word": "doing",
+   "s": 51.4825,
+   "e": 51.745000000000005,
+   "shot": 6
+  },
+  {
+   "word": "more",
+   "s": 51.75750000000001,
+   "e": 52.07000000000001,
+   "shot": 6
+  },
+  {
+   "word": "It's",
+   "s": 52.432500000000005,
+   "e": 52.657500000000006,
+   "shot": 6
+  },
+  {
+   "word": "about",
+   "s": 52.67,
+   "e": 52.895,
+   "shot": 6
+  },
+  {
+   "word": "doing",
+   "s": 52.907500000000006,
+   "e": 53.182500000000005,
+   "shot": 6
+  },
+  {
+   "word": "what",
+   "s": 53.19500000000001,
+   "e": 53.345000000000006,
+   "shot": 6
+  },
+  {
+   "word": "matters",
+   "s": 53.3575,
+   "e": 53.720000000000006,
+   "shot": 6
+  },
+  {
+   "word": "first",
+   "s": 53.745000000000005,
+   "e": 54.2075,
+   "shot": 6
+  }
+ ]
+}
