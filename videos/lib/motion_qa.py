@@ -105,7 +105,8 @@ def analyse(g, dur):
                 if de > 0.45 * r and de > 2.2 * dh and not busy(i):
                     flags.append(dict(kind='elbow_flip', who=name, side=side, t=round(t, 2),
                                       detail=f'elbow jumped {de / r:.2f}r while the hand moved {dh / r:.2f}r'))
-            if seg_cross(J['l_el'], J['l_hand'], J['r_el'], J['r_hand']):
+            walking = s.get('walk_w', 0) > 0.05      # arms swinging past each other mid-stride is a normal walk
+            if not walking and seg_cross(J['l_el'], J['l_hand'], J['r_el'], J['r_hand']):
                 if t - last.get('arms_cross', -9) > 0.5:
                     flags.append(dict(kind='arms_cross', who=name, side='both', t=round(t, 2), detail='forearms cross'))
                 last['arms_cross'] = t

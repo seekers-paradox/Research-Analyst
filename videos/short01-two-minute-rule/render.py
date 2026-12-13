@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Short #1: Why you can't start anything (the 2-minute fix).  Colour cartoon look, 9:16."""
+"""Short #1: Why you can't start anything (the 2-minute fix).  Bold ink stickman look, 9:16."""
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../lib'))
 import b9engine as E
 from color_world import *
+from ink import *
 
 E.setup(__file__, aspect='9:16')
 E.CAP.update(y=940, cap_h=58)                      # inside the Shorts safe zone
@@ -16,7 +17,7 @@ def sky_at(t):
     return clamp((t - 3.7) / 2.6)
 
 
-set_background(lambda t: (round(sky_at(t) * 30), lambda: living_room(sky=round(sky_at(t) * 30) / 30)))
+set_background(lambda t: (round(sky_at(t) * 30), lambda: ink_living_room(sky=round(sky_at(t) * 30) / 30)))
 
 # ---------------------------------------------------------------- acting
 t_wait = w(2, 'wait')
@@ -53,7 +54,7 @@ main = [
     dict(t=t_trick + 0.2, pose='proud', emotion='proud', dur=0.35),
     dict(t=END + 0.2, pose='wave', emotion='happy', dur=0.35),
 ]
-character(0.0, main, MX, GROUND, R_, MAIN, speech=E.speech_of(speaker='main'), seed=1, seat_h=1.6 * R_)
+ink_character(0.0, main, MX, GROUND, R_, INK_MAIN, speech=E.speech_of(speaker='main'), seed=1, seat_h=1.6 * R_)
 obj('book', 0, 22.75, BOOK[0] - 30, BOOK[1] - 10)
 
 friend = [
@@ -70,7 +71,7 @@ friend = [
     dict(t=t_just, pose='point', emotion='happy', dur=0.3),
     dict(t=END + 0.35, pose='wave', emotion='happy', dur=0.35),
 ]
-character(7.9, friend, 860, GROUND + 8, R_, FRIEND, speech=E.speech_of(speaker='friend'), mirror=True, seed=4)
+ink_character(7.9, friend, 860, GROUND + 8, R_, INK_FRIEND, speech=E.speech_of(speaker='friend'), mirror=True, seed=4)
 
 # ---------------------------------------------------------------- overlays
 TASKS = ['LAUNDRY', 'EMAILS', 'STUDY', 'GYM', 'DISHES']

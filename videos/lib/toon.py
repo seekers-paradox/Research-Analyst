@@ -96,6 +96,18 @@ def bump(t, a, rise=0.07, fall=0.32):
 
 
 # ------------------------------------------------------------------ timeline
+def trap(u, a=0.15, b=0.25):
+    """Position for a trapezoid speed profile: speed up over the first a, cruise, slow to a stop over the last b."""
+    u = clamp(u)
+    vmax = 1 / (1 - a / 2 - b / 2)
+    if u < a:
+        return vmax * u * u / (2 * a)
+    if u <= 1 - b:
+        return vmax * (a / 2 + (u - a))
+    w = 1 - u
+    return 1 - vmax * w * w / (2 * b)
+
+
 def ease_settle(u, s=0.9):
     """Slow-in, then a small overshoot settle.  No backwards wind-up (that read as hands moving the wrong way)."""
     u = clamp(u)
@@ -197,7 +209,7 @@ class ToonTimeline:
             if t < t0:
                 break
             u = clamp((t - t0) / dur)
-            uu = u * u * (3 - 2 * u) * 0.25 + u * 0.75
+            uu = trap(u)
             x = lerp(x, k['x'], uu)
             if u < 1:
                 break
@@ -398,7 +410,7 @@ class ToonRig:
         sq = s.get('squash', 0.0)
         sy, sx = 1 - 0.16 * sq, 1 + 0.1 * sq
         px = x + s.get('shake_dx', 0.0) + s.get('sway', 0.0) * r
-        hipw = 0.27 * r
+        hipw = getattr(self, 'hip_w', 0.27) * r
         # legs (FK) relative to pelvis; pelvis lifted so the lowest foot sits on the floor
         legs = {}
         for side, sgn in (('l', -1), ('r', 1)):
@@ -447,11 +459,13 @@ class ToonRig:
         rx, ry = -uy, ux
         shr = s.get('shrug', 0.0) * 0.16 * r
         for side, sgn in (('l', -1), ('r', 1)):
-            J[f'{side}_sh'] = (chest[0] + rx * sgn * 0.5 * r - ux * (0.16 * r - shr), chest[1] + ry * sgn * 0.5 * r - uy * (0.16 * r - shr))
+            shw, shd = getattr(self, 'sh_w', 0.5) * r, getattr(self, 'sh_drop', 0.16) * r
+            J[f'{side}_sh'] = (chest[0] + rx * sgn * shw - ux * (shd - shr), chest[1] + ry * sgn * shw - uy * (shd - shr))
         hd = lean + s['tilt'] + 10 * slump
         hx, hy = math.sin(math.radians(hd)), -math.cos(math.radians(hd))
         nod = s.get('nod', 0.0) * 0.05 * r
-        J['head'] = (chest[0] + hx * (0.2 * r + 0.98 * r), chest[1] + hy * (0.2 * r + 0.98 * r) + nod)
+        ho = getattr(self, 'head_off', 1.18) * r
+        J['head'] = (chest[0] + hx * ho, chest[1] + hy * ho + nod)
         J['head_ang'] = hd
         # arms: each pose in the blend chain is resolved to a hand + elbow position (FK or IK);
         # in transitions the hand moves straight between them and the elbow is re-solved (no flinging)
@@ -462,7 +476,7 @@ class ToonRig:
             add = list(s.get('add', {}).get(side, (0.0, 0.0)))
             if wk > 0.01:
                 # walk: each arm swings opposite to the leg on its own side (world sides; l leg leads at cos(ph) > 0)
-                add[0] += wk * 11 * f * math.cos(ph) * (1 if side == 'r' else -1)
+                add[0] += wk * getattr(self, 'walk_swing', 11) * f * math.cos(ph) * (1 if side == 'r' else -1)
                 add[1] += wk * 10 * (1 if side == 'r' else -1)
             chain = s['arms'][side]
             e0, h0 = self.arm_eval(chain[0], side, sh_p, J, f, add)
@@ -472,7 +486,19 @@ class ToonRig:
             he = (h0[0] - sh_p[0], h0[1] - sh_p[1])
             for p, u in chain[1:]:
                 e1, h1 = self.arm_eval(p, side, sh_p, J, f, add)
-                he = (lerp(he[0], h1[0] - sh_p[0], u), lerp(he[1], h1[1] - sh_p[1], u))
+                b = (h1[0] - sh_p[0], h1[1] - sh_p[1])
+                nh = (lerp(he[0], b[0], u), lerp(he[1], b[1], u))
+                # hands travel on a gentle arc that bows away from the shoulder (a swing, not a slide)
+                dx, dy = b[0] - he[0], b[1] - he[1]
+                Ld = math.hypot(dx, dy)
+                if Ld > 0.3 * r:
+                    nx, ny = -dy / Ld, dx / Ld
+                    mx, my = (he[0] + b[0]) / 2, (he[1] + b[1]) / 2
+                    if nx * mx + ny * my < 0:
+                        nx, ny = -nx, -ny
+                    bow = getattr(self, 'arc', 0.0) * Ld * 4 * u * (1 - u)
+                    nh = (nh[0] + nx * bow, nh[1] + ny * bow)
+                he = nh
             tgt = (sh_p[0] + he[0], sh_p[1] + he[1])
             # elbow direction (from the shoulder) turns at an even angular rate between the start and end elbows,
             # the short way round: continuous by construction, so it can never pop to the other side mid-move
@@ -517,6 +543,9 @@ class ToonRig:
                 return two_bone(sh_p, tp, self.upper, self.fore, bend=bend)
             return self.solve_natural(sh_p, reachable(p['target']), side, J)
         a1 = p['sh'] + add[0]
+        sp = getattr(self, 'splay', 0.0)              # thin stick arms: keep hanging arms off the body line
+        if sp:                                        # each arm towards its own screen side (l is screen-left)
+            a1 += sp * (1 if side == 'r' else -1) * clamp(1 - abs(a1) / 60)
         a2 = a1 + p['el'] + add[1]
         e = (sh_p[0] + D(a1)[0] * self.upper, sh_p[1] + D(a1)[1] * self.upper)
         return e, (e[0] + D(a2)[0] * self.fore, e[1] + D(a2)[1] * self.fore)

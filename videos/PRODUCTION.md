@@ -26,15 +26,16 @@
 ## Building blocks (`videos/lib`)
 | file | what |
 |---|---|
+| `ink.py` | **Bold ink look (default)**: hand-drawn stickmen with thick brush lines that "boil" (re-drawn 10×/s, like hand animation); each limb is one smooth curve through the elbow/knee that flexes with motion (the middle lags behind fast moves); hands swing on arcs; big walk arm swing. `ink_living_room(sky)` is the fully drawn set. Use `ink_character(...)` with `INK_MAIN` / `INK_FRIEND` |
 | `color_world.py` | Colour cartoon look: filled characters, sets (`living_room`, `bedroom`, with day/night sky), title cards, timer, checklist, end card, word-by-word captions in the safe zone, parallel render |
-| `toon.py` | **Cartoon character (default)**: bean torso with shoulders, neck, curved tapered limbs, mitten hands (open/fist/point/hold), big eyes and filled mouths. Asymmetric pose library with hands reaching body points (chin, cheeks, hips). Hands travel in straight lines while elbows turn smoothly to their new side (outward and downward for hands in front of the body), follow-through, idle sway, talk gestures, planted-feet walk. See `lib/toon_pose_sheet.png` |
+| `toon.py` | Posing/acting engine shared by both looks, plus the filled cartoon body (alternative look): bean torso with shoulders, neck, curved tapered limbs, mitten hands (open/fist/point/hold), big eyes and filled mouths. Asymmetric pose library with hands reaching body points (chin, cheeks, hips). Hands travel in straight lines while elbows turn smoothly to their new side (outward and downward for hands in front of the body), follow-through, idle sway, talk gestures, planted-feet walk. See `lib/toon_pose_sheet.png` |
 | `stickman_rig.py` | Acting rig: 25+ poses (incl. sit / read), 16 emotions, IK reaching, props, walk cycle, lip sync, hops |
 | `narrate_dialogue.py` | Multi-voice dialogue with Edge TTS, with word timings tagged by speaker |
 | `b9engine.py` | Whiteboard (B9) look and shared timing/camera |
 
 ## Channel identity (keep consistent)
-- **Main character:** tuft hair, orange shirt, red scarf. Voice `en-US-AndrewNeural`.
-- **Mentor friend:** spiky hair, glasses, blue shirt, yellow tie. Voice `en-US-ChristopherNeural`.
+- **Main character:** tuft hair, red scarf (ink look; the cartoon look adds an orange shirt). Voice `en-US-AndrewNeural`.
+- **Mentor friend:** spiky hair, glasses, yellow tie (the cartoon look adds a blue shirt). Voice `en-US-ChristopherNeural`.
 - **Format:** 30–45 s.
   - **Hook:** a relatable problem in the first 1–2 s, with a title card.
   - **Comic beat:** a time skip or shock.
