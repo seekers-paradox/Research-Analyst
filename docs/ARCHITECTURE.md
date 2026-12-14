@@ -1,6 +1,6 @@
 # Daily Frontier Radar — Architecture & Implementation Plan
 
-Status: **Phases 0–2 implemented** (see README for what is verified). Original repository was empty, so this is a greenfield design.
+Status: **Phases 0–3 implemented** (see README for what is verified). Original repository was empty, so this is a greenfield design.
 
 ---
 
@@ -55,7 +55,7 @@ Status: **Phases 0–2 implemented** (see README for what is verified). Original
 | **D1** | All structured data | Relational queries (joins for trends, scoring, bookmarks); migrations via Wrangler. |
 | **Workflows** | Daily briefing pipeline (Phase 4) and trend recompute (Phase 6) | Multi-step, LLM-heavy, must not double-send notifications. Durable steps mean a failure in "notify" retries only that step instead of regenerating the briefing. Not used for per-item analysis — a queue message is enough there. |
 | **Workers AI** | Triage + analysis + briefing writing | **Decided: Workers AI models only.** A small model for triage, a larger instruction-tuned model with JSON mode for deep analysis. Model IDs are configuration (`vars`), chosen against the current Workers AI catalog at Phase 2, and wrapped behind an `LLMProvider` interface so they can be swapped. |
-| **Static Assets** | CSS and a tiny client script (bookmark toggle) | Pages is unnecessary when the Worker already serves HTML. |
+| ~~Static Assets~~ | CSS and a tiny client script (bookmark toggle) | **Changed:** served by the Worker itself from `src/web/assets.ts` with cache headers. Two small files did not justify a separate assets pipeline; revisit if the frontend grows. |
 | **R2** | *Not in MVP.* | D1 stores a capped excerpt (~8 KB) of source text, which is what the analyser sees. Add R2 only if we start storing full paper PDFs. |
 | **Vectorize** | *Not in MVP; optional Phase 6 upgrade.* | Trends start with LLM-normalised tags + SQL co-occurrence. Add embeddings only if tag clustering proves too coarse. |
 | **Cloudflare Access** | Protect the dashboard | Single-user app; bookmark writes and the raw feed shouldn't be public. Free tier covers this. |

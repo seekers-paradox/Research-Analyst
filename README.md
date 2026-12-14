@@ -11,7 +11,8 @@ Design and roadmap: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 | 0. Scaffold (Wrangler, TypeScript, tests, CI) | ✅ done |
 | 1. Source collection + database | ✅ done — see "What works" below |
 | 2. AI analysis + scoring (Workers AI) | ✅ built and tested with a simulated model; **not yet run against real Workers AI** |
-| 3. Dashboard · 4. Daily briefing · 5. Notifications · 6. Trends | planned |
+| 3. Dashboard + discovery pages | ✅ done |
+| 4. Daily briefing · 5. Notifications · 6. Trends | planned |
 
 ### What works (Phase 1)
 
@@ -36,10 +37,28 @@ Pipeline per item: `new → prefilter → triage (batched) → deep analysis →
 - **Cost control:** `ANALYSIS_ENABLED=false` by default (the cron spends nothing until you turn it on), daily call caps (`TRIAGE_DAILY_LIMIT`, `ANALYSIS_DAILY_LIMIT`), queue concurrency 2, and every call logged with token counts (`GET /api/ai/usage`).
 - **Reliability:** model/capacity errors are retried via the queue; invalid output is retried up to 3 times then marked `failed`; items stuck in a queue state for 3 h are recovered automatically.
 
+### What works (Phase 3)
+
+Server-rendered dashboard (Hono JSX, no frontend build), responsive, light/dark, works without JavaScript except saving bookmarks.
+
+| Page | Content |
+|---|---|
+| `/` Daily Radar | Top discoveries of the last 24 h by composite score, max 2 per organisation; falls back to 3 days with a notice, and says so plainly when nothing qualified. Stats, recent breakthroughs, build ideas, recurring topics. |
+| `/breakthroughs` | Only items that pass the breakthrough rule; category filter |
+| `/trends` | Raw recurring topics (21 days) clearly labelled **signals, not confirmed trends** until Phase 6 |
+| `/opportunities` | Build ideas, filter by difficulty and type, each linked to its discovery |
+| `/open-source`, `/research`, `/cloudflare` | GitHub, arXiv and Cloudflare-related discoveries |
+| `/saved` | Bookmarks (with optional personal note) |
+| `/topics/:tag` | Discoveries sharing a topic |
+| `/d/:slug` | Detail page in 9 sections: what happened, simple explanation, problem before, how it works, what changed (+ verified key facts), why it matters (labelled as analysis), what to build (+ ideas, what to learn), limitations, sources. Each statement shows its verified source quote or an "Analysis — not stated in the source" label; every score shows its rationale and whether it came from the AI or from data. |
+
+Security: strict Content-Security-Policy (no inline scripts or styles), external links only for http(s) URLs with `rel="noopener noreferrer nofollow"`, all content escaped, bookmark writes accept same-origin JSON only. Dates display in `DISPLAY_TIMEZONE` (default `Asia/Kolkata`).
+
 ### Verified vs not verified
 
-- ✅ 75 automated tests pass (Phase 1: 45; Phase 2: 30 — model-output parsing and repair, evidence verification incl. fabricated quotes, scoring rules, prefilter, robots.txt, full triage → analysis → discovery pipeline, budgets, retries, stuck-item recovery, API); `tsc` is clean. Phase 2 tests use a **simulated** Workers AI binding.
+- ✅ 85 automated tests pass (Phase 1: 45; Phase 3: 10 — page rendering, escaping, CSP, filters, 404s, bookmarks incl. cross-origin rejection; Phase 2: 30 — model-output parsing and repair, evidence verification incl. fabricated quotes, scoring rules, prefilter, robots.txt, full triage → analysis → discovery pipeline, budgets, retries, stuck-item recovery, API); `tsc` is clean. Phase 2 tests use a **simulated** Workers AI binding.
 - ✅ Local run (`wrangler dev --local`) on the real GitHub items collected in Phase 1: the prefilter removed 6 patch releases, a triage batch of 10 was queued, and — with no AI available locally — the failed call was logged and the message retried rather than lost.
+- ✅ Dashboard checked in a real browser (Chromium) against synthetic demo data at desktop and phone widths, light and dark: no console or CSP errors, and the Save button round-trips to D1.
 - ⚠️ **Not yet run against real Workers AI.** Output quality, JSON-schema support of the chosen models, token usage and cost are unmeasured until the sample run below.
 - ✅ Local end-to-end run with `wrangler dev`: cron → queue → consumer → D1. The four GitHub sources fetched **live** data (121 items, 18 cross-search duplicates detected); a second run inserted 0 new items and only refreshed star counts.
 - ⚠️ **RSS/arXiv/HN feed URLs are not yet verified live.** The development sandbox cannot reach those hosts, so connectors are tested against recorded-format fixtures. The first run on your machine or on Cloudflare will confirm each URL; any wrong URL shows on `/health` and is auto-paused, and can be fixed with `PATCH /api/admin/sources/:slug`.
@@ -90,6 +109,7 @@ CI runs both on every push (`.github/workflows/ci.yml`).
 | `GET /api/discoveries?category=&tag=&breakthrough=&cloudflare=&sourceCategory=&minScore=&since=&sort=score\|recent` | – | Analysed discoveries |
 | `GET /api/discoveries/:slug` | – | Full discovery: 9 sections, scores + rationales, claims with quotes and verified flags, sources, tags, opportunities |
 | `GET /api/ai/usage?days=7` | – | Model calls, tokens and latency per day/stage/model |
+| `GET /api/bookmarks` · `PUT /api/bookmarks/:slug` `{note?}` · `DELETE /api/bookmarks/:slug` | same-origin | Saved discoveries |
 | `POST /api/admin/analyze` | Bearer | `{itemIds: [..]}` analyse specific items now (skips triage), or `{maxTriageBatches, maxAnalyses}` run one pass even when `ANALYSIS_ENABLED=false`. Daily caps still apply. |
 
 Source types and their `config`:
@@ -161,7 +181,8 @@ src/
   ai/provider.ts        Workers AI calls: JSON schema, validation, repair, call log
   analysis/             prefilter, triage, analyze (prompt + schema), evidence, scoring, persist, article fetch
   sources/              Connector interface, registry, catalog, feed parser, connectors/
-  db/                   D1 helpers (sources, job runs, discoveries)
+  db/                   D1 helpers (sources, job runs, discoveries, bookmarks)
+  web/                  Dashboard: routes, pages, components, CSS/JS assets
   lib/                  url, dates, text, hash, http, log, errors
 migrations/             D1 schema migrations
 test/                   Vitest tests + fixtures

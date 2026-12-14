@@ -17,6 +17,8 @@ export interface Env {
   ANALYSIS_DAILY_LIMIT: string;
   TRIAGE_MIN_PRIORITY: string;
   ANALYSIS_MAX_AGE_DAYS: string;
+  /** IANA time zone used to display dates in the dashboard. */
+  DISPLAY_TIMEZONE?: string;
   ADMIN_TOKEN?: string;
   GITHUB_TOKEN?: string;
 }

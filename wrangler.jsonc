@@ -53,6 +53,8 @@
     // Generic bot identity; contains no personal data.
     "USER_AGENT": "DailyFrontierRadar/0.1 (+https://github.com/seekers-paradox/research-analyst)",
     "SOURCE_FAILURE_PAUSE_THRESHOLD": "8",
+    // Dates in the dashboard are shown in this time zone.
+    "DISPLAY_TIMEZONE": "Asia/Kolkata",
 
     // ── AI analysis (Phase 2) ──
     // Kill switch: the cron tick spends Workers AI budget only when this is "true".

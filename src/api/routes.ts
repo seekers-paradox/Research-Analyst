@@ -7,6 +7,7 @@ import { isHttpUrl } from "../lib/url";
 import { aiUsage, DiscoveryListQuerySchema, getDiscovery, listDiscoveries } from "../db/discoveries";
 import { queueItemsForAnalysis, readAnalysisConfig, scheduleAnalysis } from "../pipeline/analysis";
 import { enqueueDueSources } from "../pipeline/collect";
+import { htmlNotFound, registerWebRoutes } from "../web/routes";
 import { SOURCE_CATEGORIES, SOURCE_TYPES, type SourceRow } from "../sources/types";
 
 type AppEnv = { Bindings: Env };
@@ -119,7 +120,10 @@ export function buildApp() {
     log("error", "unhandled request error", { path: c.req.path, error: errorMessage(err) });
     return c.json({ error: "internal_error" }, 500);
   });
-  app.notFound((c) => c.json({ error: "not_found" }, 404));
+  app.notFound((c) => (c.req.path.startsWith("/api/") || c.req.path === "/health" ? c.json({ error: "not_found" }, 404) : htmlNotFound(c)));
+
+  // Dashboard pages, static assets, security headers and bookmark API.
+  registerWebRoutes(app);
 
   // ── Health ────────────────────────────────────────────────────────────────
   app.get("/health", async (c) => {
