@@ -2,7 +2,7 @@
 
 This repo makes faceless YouTube Shorts with an animated bold-ink stickman style, entirely in Python + ffmpeg.
 
-**To build a new Short from a story idea, follow `videos/AGENT_GUIDE.md` step by step.**
+**To build a new Short from a story idea, follow `videos/AGENT_GUIDE.md` step by step.** (Copy-paste prompt for users: `videos/AGENT_PROMPT.md`.)
 The reference project is `videos/short01v2-couch-trap/`; the starter is `videos/_template/` (`python3 videos/make.py new <name>`).
 
 Key rules:
