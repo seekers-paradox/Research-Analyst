@@ -1,0 +1,45 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "daily-frontier-radar",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": { "enabled": true },
+
+  // Collection tick. Only sources whose poll interval has elapsed are enqueued.
+  // Cron is UTC. The daily briefing (0 15 * * * = 20:30 IST) is added in Phase 4.
+  "triggers": { "crons": ["*/30 * * * *"] },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "radar",
+      // Replace with the id printed by `wrangler d1 create radar` before deploying.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  "queues": {
+    "producers": [{ "binding": "COLLECT_QUEUE", "queue": "radar-collect" }],
+    "consumers": [
+      {
+        "queue": "radar-collect",
+        "max_batch_size": 5,
+        "max_batch_timeout": 5,
+        "max_retries": 3,
+        "max_concurrency": 2,
+        "dead_letter_queue": "radar-collect-dlq"
+      }
+    ]
+  },
+
+  "vars": {
+    // Generic bot identity; contains no personal data.
+    "USER_AGENT": "DailyFrontierRadar/0.1 (+https://github.com/seekers-paradox/research-analyst)",
+    "SOURCE_FAILURE_PAUSE_THRESHOLD": "8"
+  }
+  // Secrets (set with `wrangler secret put`, never committed):
+  //   ADMIN_TOKEN   – bearer token for /api/admin/*
+  //   GITHUB_TOKEN  – optional, fine-grained read-only token for GitHub connectors
+}

@@ -1,6 +1,6 @@
 # Daily Frontier Radar — Architecture & Implementation Plan
 
-Status: **proposal, no code yet**. Repository state at time of writing: empty (README + LICENSE only), so this is a greenfield design.
+Status: **Phases 0–1 implemented** (see README for what is verified). Original repository was empty, so this is a greenfield design.
 
 ---
 
@@ -54,7 +54,7 @@ Status: **proposal, no code yet**. Repository state at time of writing: empty (R
 | **Queues** | `collect` (one message per due source) and `analyze` (one message per new item) + dead-letter queues | Isolates per-source failures, gives automatic retries with backoff, and caps LLM concurrency (`max_concurrency`) — this is the rate limiter for the model API. A single cron invocation can't safely fetch 30 sources and run 100 LLM calls within limits. |
 | **D1** | All structured data | Relational queries (joins for trends, scoring, bookmarks); migrations via Wrangler. |
 | **Workflows** | Daily briefing pipeline (Phase 4) and trend recompute (Phase 6) | Multi-step, LLM-heavy, must not double-send notifications. Durable steps mean a failure in "notify" retries only that step instead of regenerating the briefing. Not used for per-item analysis — a queue message is enough there. |
-| **Workers AI** *or* external LLM | Triage + analysis | Decision needed (§9). Wrapped behind an `LLMProvider` interface. |
+| **Workers AI** | Triage + analysis + briefing writing | **Decided: Workers AI models only.** A small model for triage, a larger instruction-tuned model with JSON mode for deep analysis. Model IDs are configuration (`vars`), chosen against the current Workers AI catalog at Phase 2, and wrapped behind an `LLMProvider` interface so they can be swapped. |
 | **Static Assets** | CSS and a tiny client script (bookmark toggle) | Pages is unnecessary when the Worker already serves HTML. |
 | **R2** | *Not in MVP.* | D1 stores a capped excerpt (~8 KB) of source text, which is what the analyser sees. Add R2 only if we start storing full paper PDFs. |
 | **Vectorize** | *Not in MVP; optional Phase 6 upgrade.* | Trends start with LLM-normalised tags + SQL co-occurrence. Add embeddings only if tag clustering proves too coarse. |
@@ -213,7 +213,7 @@ JSON API under `/api/*` (zod-validated query/body): `GET /api/discoveries`, `GET
 
 ## 9. Decisions needed before / during implementation
 
-1. **LLM provider.** Recommendation: two-tier through an `LLMProvider` interface — a cheap model for triage, a strong model for deep analysis and briefings. Options: (a) Claude API for both tiers (best analysis quality and JSON adherence; paid per token, key stored as a secret), (b) Workers AI for triage + Claude for analysis, (c) Workers AI only (cheapest, weaker reasoning — the "explain why it matters" part is the product, so I don't recommend this). Expected volume after dedupe: a few hundred items/day collected, roughly 20–60 deep analyses/day; I will measure real counts in Phase 1 before any paid calls.
+1. ~~LLM provider~~ — **decided: Cloudflare Workers AI.** Two tiers (small triage model, larger analysis model), both Workers AI. Because open models are weaker at strict JSON and grounded reasoning than frontier APIs, Phase 2 leans harder on code-side safeguards: JSON-mode / schema-guided output, zod validation with one repair retry, the quote verifier, and a pre-filter (heuristics such as minimum stars/points, known-noise patterns) to keep the model's input small. Workers AI usage is billed in Neurons beyond the free daily allocation; I'll measure real token volume on a small sample before enabling it on the full stream.
 2. **Notification channel** for Phase 5: Telegram bot, Discord webhook, or email.
 3. **Cloudflare account/plan.** I will check current plan limits for Queues, Workflows and D1 before relying on them; some limits may require Workers Paid. Nothing is deployed or provisioned without your approval.
 4. **Dashboard protection:** Cloudflare Access (recommended) vs. a shared-secret login.
@@ -242,4 +242,5 @@ Each phase ends with: tests passing, a written summary of what works and what do
 - **Cost:** LLM tokens are the main variable cost; triage gating and concurrency caps keep it bounded. Cloudflare free-tier limits may be exceeded by queue operations at higher source counts.
 - **D1 limits:** fine for this volume (single user, thousands of rows/day at most).
 - **Trend detection needs history:** it won't produce meaningful results until a few weeks of data exist. Backfilling from feeds is possible but limited to what feeds still expose.
+- **Noisy GitHub search results:** the first live run showed that recently-created, high-star repositories include spam/low-quality entries. Phase 2 triage (plus heuristics like star velocity vs. account age) must filter these.
 - **Development sandbox:** the build environment here can't reach most source sites, so connector tests use recorded fixtures; live verification happens with `wrangler dev` on your machine or after deployment.
