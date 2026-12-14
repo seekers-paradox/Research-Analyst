@@ -3,19 +3,24 @@ import { finishJob, pruneJobs, startJob } from "./db/jobs";
 import { syncCatalog } from "./db/sources";
 import type { Env } from "./env";
 import { errorMessage, log } from "./lib/log";
+import { handleAnalyzeBatch, scheduleAnalysis, type AnalyzeMessage } from "./pipeline/analysis";
 import { enqueueDueSources, handleCollectBatch, type CollectMessage } from "./pipeline/collect";
 
 const app = buildApp();
 
-/** Cron tick: seed new catalog sources, enqueue sources that are due, prune old logs. */
+/**
+ * Cron tick: seed new catalog sources, enqueue sources that are due, queue
+ * triage/analysis work within the AI budget, prune old logs.
+ */
 export async function runScheduledCollection(env: Env, now = new Date()): Promise<string[]> {
   const jobId = await startJob(env.DB, "schedule", null, now);
   try {
     const seeded = await syncCatalog(env.DB);
     const enqueued = await enqueueDueSources(env, now);
+    const analysis = await scheduleAnalysis(env, now);
     await pruneJobs(env.DB, 30, now);
-    await finishJob(env.DB, jobId, "ok", { seeded, enqueued: enqueued.length });
-    log("info", "collection scheduled", { seeded, enqueued });
+    await finishJob(env.DB, jobId, "ok", { seeded, enqueued: enqueued.length, analysis });
+    log("info", "tick scheduled", { seeded, enqueued, analysis });
     return enqueued;
   } catch (err) {
     await finishJob(env.DB, jobId, "error", {}, errorMessage(err));
@@ -36,7 +41,8 @@ export default {
   },
 
   async queue(batch, env) {
-    if (batch.queue.startsWith("radar-collect")) await handleCollectBatch(batch as MessageBatch<CollectMessage>, env);
+    if (batch.queue === "radar-collect") await handleCollectBatch(batch as MessageBatch<CollectMessage>, env);
+    else if (batch.queue === "radar-analyze") await handleAnalyzeBatch(batch as MessageBatch<AnalyzeMessage>, env);
     else log("warn", "unknown queue", { queue: batch.queue });
   },
-} satisfies ExportedHandler<Env, CollectMessage>;
+} satisfies ExportedHandler<Env, CollectMessage | AnalyzeMessage>;

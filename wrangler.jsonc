@@ -20,8 +20,14 @@
     }
   ],
 
+  // Workers AI. Note: `wrangler dev` also calls the real (billed) service for this binding.
+  "ai": { "binding": "AI" },
+
   "queues": {
-    "producers": [{ "binding": "COLLECT_QUEUE", "queue": "radar-collect" }],
+    "producers": [
+      { "binding": "COLLECT_QUEUE", "queue": "radar-collect" },
+      { "binding": "ANALYZE_QUEUE", "queue": "radar-analyze" }
+    ],
     "consumers": [
       {
         "queue": "radar-collect",
@@ -30,6 +36,15 @@
         "max_retries": 3,
         "max_concurrency": 2,
         "dead_letter_queue": "radar-collect-dlq"
+      },
+      {
+        // Concurrency here is the effective rate limit on Workers AI calls.
+        "queue": "radar-analyze",
+        "max_batch_size": 2,
+        "max_batch_timeout": 10,
+        "max_retries": 3,
+        "max_concurrency": 2,
+        "dead_letter_queue": "radar-analyze-dlq"
       }
     ]
   },
@@ -37,7 +52,24 @@
   "vars": {
     // Generic bot identity; contains no personal data.
     "USER_AGENT": "DailyFrontierRadar/0.1 (+https://github.com/seekers-paradox/research-analyst)",
-    "SOURCE_FAILURE_PAUSE_THRESHOLD": "8"
+    "SOURCE_FAILURE_PAUSE_THRESHOLD": "8",
+
+    // ── AI analysis (Phase 2) ──
+    // Kill switch: the cron tick spends Workers AI budget only when this is "true".
+    "ANALYSIS_ENABLED": "false",
+    // Small, fast model for batched screening (10 items per call).
+    "TRIAGE_MODEL": "@cf/zai-org/glm-4.7-flash",
+    // Larger model for deep analysis.
+    "ANALYSIS_MODEL": "@cf/moonshotai/kimi-k2.6",
+    // "none" disables the model's reasoning phase (cheaper); "high" enables it.
+    "ANALYSIS_REASONING_EFFORT": "none",
+    // Daily caps on model calls (UTC day). Triage calls cover 10 items each.
+    "TRIAGE_DAILY_LIMIT": "60",
+    "ANALYSIS_DAILY_LIMIT": "40",
+    // Minimum triage priority (0-10) for deep analysis.
+    "TRIAGE_MIN_PRIORITY": "5",
+    // Items published longer ago than this are not analysed.
+    "ANALYSIS_MAX_AGE_DAYS": "14"
   }
   // Secrets (set with `wrangler secret put`, never committed):
   //   ADMIN_TOKEN   – bearer token for /api/admin/*

@@ -186,6 +186,14 @@ export async function ingestItems(db: D1Database, source: SourceRow, items: Norm
     if (p.dateConfidence === "missing") stats.missingDates++;
     if (dup) {
       stats.duplicates[dup.reason]++;
+      // If the original was already analysed, attach this report to its discovery.
+      await db
+        .prepare(
+          `INSERT OR IGNORE INTO discovery_sources (discovery_id, item_id, role)
+           SELECT discovery_id, ?, ? FROM discovery_sources WHERE item_id = ? AND role = 'primary'`,
+        )
+        .bind(row.id, source.type === "hn" ? "discussion" : "corroborating", dup.of)
+        .run();
     } else {
       stats.inserted++;
       // Make later items in this batch dedupe against this one too.

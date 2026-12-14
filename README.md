@@ -10,7 +10,7 @@ Design and roadmap: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 |---|---|
 | 0. Scaffold (Wrangler, TypeScript, tests, CI) | ✅ done |
 | 1. Source collection + database | ✅ done — see "What works" below |
-| 2. AI analysis + scoring (Workers AI) | next |
+| 2. AI analysis + scoring (Workers AI) | ✅ built and tested with a simulated model; **not yet run against real Workers AI** |
 | 3. Dashboard · 4. Daily briefing · 5. Notifications · 6. Trends | planned |
 
 ### What works (Phase 1)
@@ -23,9 +23,24 @@ Design and roadmap: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 - **Date validation:** publication dates come only from source metadata; unparseable, future or implausible dates are stored as `missing`, never guessed.
 - **API:** `/health`, read API, token-protected admin API (zod-validated).
 
+### What works (Phase 2)
+
+Pipeline per item: `new → prefilter → triage (batched) → deep analysis → evidence check → scoring → discovery`.
+
+- **Prefilter (free, deterministic):** drops items older than 14 days, spam patterns, repositories without a description, and patch releases (unless they mention security/CVEs).
+- **Triage** (`TRIAGE_MODEL`, default `@cf/zai-org/glm-4.7-flash`, reasoning off): 10 items per call; keeps items that are relevant, substantive and priority ≥ `TRIAGE_MIN_PRIORITY`.
+- **Deep analysis** (`ANALYSIS_MODEL`, default `@cf/moonshotai/kimi-k2.6`): structured JSON (schema sent as `response_format`, validated with zod, one repair attempt). Short feed entries trigger a robots.txt-respecting fetch of the article.
+- **Evidence check:** every factual field must cite verbatim quotes; quotes are verified against the stored source text (case/punctuation-insensitive, ≥3 words). Unquoted statements are stored as *unverified inference*; "key facts" without a verifiable quote are dropped. Publication dates are copied from the source item, never from the model.
+- **Scoring:** five model-scored dimensions with rationales + **adoption computed from data** (stars, HN points, number of independent sources; log-scaled, weight 0.10). Novelty is reduced when recent discoveries share its topics. "Breakthrough" needs novelty ≥ 8 **and** significance ≥ 8, confidence ≥ medium and a verified "what happened".
+- **Opportunities:** 0–3 build ideas per discovery (problem, target user, solution, technologies, MVP scope, difficulty, limitations).
+- **Cost control:** `ANALYSIS_ENABLED=false` by default (the cron spends nothing until you turn it on), daily call caps (`TRIAGE_DAILY_LIMIT`, `ANALYSIS_DAILY_LIMIT`), queue concurrency 2, and every call logged with token counts (`GET /api/ai/usage`).
+- **Reliability:** model/capacity errors are retried via the queue; invalid output is retried up to 3 times then marked `failed`; items stuck in a queue state for 3 h are recovered automatically.
+
 ### Verified vs not verified
 
-- ✅ 45 automated tests (unit, connector-with-fixtures, D1 integration, queue consumer, API) pass; `tsc` is clean.
+- ✅ 75 automated tests pass (Phase 1: 45; Phase 2: 30 — model-output parsing and repair, evidence verification incl. fabricated quotes, scoring rules, prefilter, robots.txt, full triage → analysis → discovery pipeline, budgets, retries, stuck-item recovery, API); `tsc` is clean. Phase 2 tests use a **simulated** Workers AI binding.
+- ✅ Local run (`wrangler dev --local`) on the real GitHub items collected in Phase 1: the prefilter removed 6 patch releases, a triage batch of 10 was queued, and — with no AI available locally — the failed call was logged and the message retried rather than lost.
+- ⚠️ **Not yet run against real Workers AI.** Output quality, JSON-schema support of the chosen models, token usage and cost are unmeasured until the sample run below.
 - ✅ Local end-to-end run with `wrangler dev`: cron → queue → consumer → D1. The four GitHub sources fetched **live** data (121 items, 18 cross-search duplicates detected); a second run inserted 0 new items and only refreshed star counts.
 - ⚠️ **RSS/arXiv/HN feed URLs are not yet verified live.** The development sandbox cannot reach those hosts, so connectors are tested against recorded-format fixtures. The first run on your machine or on Cloudflare will confirm each URL; any wrong URL shows on `/health` and is auto-paused, and can be fixed with `PATCH /api/admin/sources/:slug`.
 - ⚠️ Not deployed. Nothing has been provisioned on Cloudflare.
@@ -40,6 +55,8 @@ cp .dev.vars.example .dev.vars   # set ADMIN_TOKEN; optionally GITHUB_TOKEN
 npm run db:migrate:local
 npx wrangler dev --test-scheduled
 ```
+
+`wrangler dev` needs a Cloudflare login when the Workers AI binding is configured (the binding always calls the real, billed service). Without a login, use `npx wrangler dev --local --test-scheduled`: everything works except model calls.
 
 In another terminal:
 
@@ -70,6 +87,10 @@ CI runs both on every push (`.github/workflows/ci.yml`).
 | `PATCH /api/admin/sources/:slug` | Bearer | Edit `{name?, url?, category?, organization?, pollIntervalMin?, config?, enabled?, resume?: true}` |
 | `POST /api/admin/collect` | Bearer | Queue collection now `{slugs?: string[], force?: boolean}` |
 | `POST /api/admin/catalog/sync` | Bearer | Insert catalog sources that don't exist yet |
+| `GET /api/discoveries?category=&tag=&breakthrough=&cloudflare=&sourceCategory=&minScore=&since=&sort=score\|recent` | – | Analysed discoveries |
+| `GET /api/discoveries/:slug` | – | Full discovery: 9 sections, scores + rationales, claims with quotes and verified flags, sources, tags, opportunities |
+| `GET /api/ai/usage?days=7` | – | Model calls, tokens and latency per day/stage/model |
+| `POST /api/admin/analyze` | Bearer | `{itemIds: [..]}` analyse specific items now (skips triage), or `{maxTriageBatches, maxAnalyses}` run one pass even when `ANALYSIS_ENABLED=false`. Daily caps still apply. |
 
 Source types and their `config`:
 
@@ -98,6 +119,27 @@ npx wrangler secret put GITHUB_TOKEN             # optional, fine-grained, publi
 npx wrangler deploy
 ```
 
+Additional resources for Phase 2:
+
+```sh
+npx wrangler queues create radar-analyze
+npx wrangler queues create radar-analyze-dlq
+```
+
+**First real Workers AI run (small sample, recommended before enabling):**
+
+```sh
+# 1. two triage batches (20 items) — 2 triage calls
+curl -X POST $URL/api/admin/analyze -H "authorization: Bearer $ADMIN_TOKEN" -H "content-type: application/json" -d '{"maxTriageBatches": 2}'
+# 2. deep-analyse up to 20 triaged items
+curl -X POST $URL/api/admin/analyze -H "authorization: Bearer $ADMIN_TOKEN" -H "content-type: application/json" -d '{"maxTriageBatches": 0, "maxAnalyses": 20}'
+# 3. inspect quality and cost
+curl $URL/api/discoveries?sort=recent
+curl $URL/api/ai/usage?days=1
+```
+
+Only then set `"ANALYSIS_ENABLED": "true"` in `wrangler.jsonc` and redeploy.
+
 Then put the Worker's hostname behind a Cloudflare Access application (Zero Trust → Access → Applications) so only you can reach it.
 
 **Plan/cost notes:** verify current Cloudflare limits for Queues and D1 on your plan before deploying. At the default 20 sources the collector uses roughly 200–400 queue operations and a few thousand D1 row writes per day.
@@ -115,8 +157,11 @@ src/
   api/routes.ts         Hono routes, zod validation, admin auth
   pipeline/collect.ts   Enqueue due sources, collect one source, queue consumer, retry policy
   pipeline/ingest.ts    Normalise, validate dates, dedupe, store
+  pipeline/analysis.ts  Budgeted scheduling, triage/analysis queue consumer, recovery
+  ai/provider.ts        Workers AI calls: JSON schema, validation, repair, call log
+  analysis/             prefilter, triage, analyze (prompt + schema), evidence, scoring, persist, article fetch
   sources/              Connector interface, registry, catalog, feed parser, connectors/
-  db/                   D1 helpers (sources, job runs)
+  db/                   D1 helpers (sources, job runs, discoveries)
   lib/                  url, dates, text, hash, http, log, errors
 migrations/             D1 schema migrations
 test/                   Vitest tests + fixtures

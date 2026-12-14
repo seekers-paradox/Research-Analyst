@@ -4,6 +4,8 @@ import { getSourceBySlug, insertSourceStatement, listSources, syncCatalog } from
 import type { Env } from "../env";
 import { errorMessage, log } from "../lib/log";
 import { isHttpUrl } from "../lib/url";
+import { aiUsage, DiscoveryListQuerySchema, getDiscovery, listDiscoveries } from "../db/discoveries";
+import { queueItemsForAnalysis, readAnalysisConfig, scheduleAnalysis } from "../pipeline/analysis";
 import { enqueueDueSources } from "../pipeline/collect";
 import { SOURCE_CATEGORIES, SOURCE_TYPES, type SourceRow } from "../sources/types";
 
@@ -91,8 +93,18 @@ const UpdateSourceSchema = z
 
 const CollectSchema = z.object({ slugs: z.array(slugSchema).max(100).optional(), force: z.boolean().default(false) }).strict();
 
+const AnalyzeSchema = z
+  .object({
+    /** Analyse these items directly (skips triage). */
+    itemIds: z.array(z.number().int().positive()).min(1).max(25).optional(),
+    /** Or run one scheduling pass (prefilter → triage → analysis) even if ANALYSIS_ENABLED is false. */
+    maxTriageBatches: z.number().int().min(0).max(10).optional(),
+    maxAnalyses: z.number().int().min(0).max(25).optional(),
+  })
+  .strict();
+
 const ItemsQuerySchema = z.object({
-  status: z.enum(["new", "duplicate", "triaged_out", "queued", "analyzed", "failed"]).optional(),
+  status: z.enum(["new", "duplicate", "queued_triage", "triaged_out", "triaged_in", "queued_analysis", "analyzed", "failed"]).optional(),
   source: slugSchema.optional(),
   since: z.iso.datetime({ offset: true }).optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
@@ -154,12 +166,33 @@ export function buildApp() {
     const sql = `SELECT i.id, s.slug AS source, i.title, i.url, i.author, i.published_at AS publishedAt,
         i.published_at_confidence AS publishedAtConfidence, i.fetched_at AS fetchedAt, i.status,
         i.duplicate_of AS duplicateOf, i.duplicate_reason AS duplicateReason, i.discussion_url AS discussionUrl,
-        i.metrics_json AS metrics, substr(i.content_excerpt, 1, 400) AS excerpt
+        i.metrics_json AS metrics, substr(i.content_excerpt, 1, 400) AS excerpt,
+        i.triage_priority AS triagePriority, i.triage_json AS triage, i.error
       FROM raw_items i JOIN sources s ON s.id = i.source_id
       ${where.length ? "WHERE " + where.join(" AND ") : ""}
       ORDER BY i.id DESC LIMIT ? OFFSET ?`;
     const { results } = await c.env.DB.prepare(sql).bind(...binds, q.limit, q.offset).all<Record<string, unknown>>();
-    return c.json({ items: results.map((r) => ({ ...r, metrics: JSON.parse(String(r.metrics || "{}")) })) });
+    return c.json({ items: results.map((r) => ({ ...r, metrics: JSON.parse(String(r.metrics || "{}")), triage: r.triage ? JSON.parse(String(r.triage)) : null })) });
+  });
+
+  app.get("/api/discoveries", async (c) => {
+    const q = parse(DiscoveryListQuerySchema, c.req.query());
+    return c.json({ discoveries: await listDiscoveries(c.env.DB, q) });
+  });
+
+  app.get("/api/discoveries/:slug", async (c) => {
+    const slug = parse(z.string().min(1).max(120), c.req.param("slug"));
+    const d = await getDiscovery(c.env.DB, slug);
+    return d ? c.json({ discovery: d }) : c.json({ error: "not_found" }, 404);
+  });
+
+  app.get("/api/ai/usage", async (c) => {
+    const days = parse(z.coerce.number().int().min(1).max(31).default(7), c.req.query("days"));
+    const cfg = readAnalysisConfig(c.env);
+    return c.json({
+      config: { enabled: cfg.enabled, triageModel: cfg.triageModel, analysisModel: cfg.analysisModel, triageDailyLimit: cfg.triageDailyLimit, analysisDailyLimit: cfg.analysisDailyLimit },
+      usage: await aiUsage(c.env.DB, days),
+    });
   });
 
   app.get("/api/runs", async (c) => {
@@ -205,6 +238,13 @@ export function buildApp() {
     set("updated_at", new Date().toISOString());
     await c.env.DB.prepare(`UPDATE sources SET ${sets.join(", ")} WHERE id = ?`).bind(...binds, existing.id).run();
     return c.json({ source: publicSource((await getSourceBySlug(c.env.DB, slug))!) });
+  });
+
+  app.post("/api/admin/analyze", async (c) => {
+    const b = parse(AnalyzeSchema, await jsonBody(c));
+    if (b.itemIds) return c.json(await queueItemsForAnalysis(c.env, b.itemIds), 202);
+    const result = await scheduleAnalysis(c.env, new Date(), { force: true, maxTriageBatches: b.maxTriageBatches ?? 1, maxAnalyses: b.maxAnalyses ?? 0 });
+    return c.json(result, 202);
   });
 
   app.post("/api/admin/catalog/sync", async (c) => c.json({ inserted: await syncCatalog(c.env.DB) }));

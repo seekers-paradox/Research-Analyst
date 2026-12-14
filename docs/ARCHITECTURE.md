@@ -1,6 +1,6 @@
 # Daily Frontier Radar — Architecture & Implementation Plan
 
-Status: **Phases 0–1 implemented** (see README for what is verified). Original repository was empty, so this is a greenfield design.
+Status: **Phases 0–2 implemented** (see README for what is verified). Original repository was empty, so this is a greenfield design.
 
 ---
 
