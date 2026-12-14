@@ -12,7 +12,8 @@ Design and roadmap: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 | 1. Source collection + database | ✅ done — see "What works" below |
 | 2. AI analysis + scoring (Workers AI) | ✅ built and tested with a simulated model; **not yet run against real Workers AI** |
 | 3. Dashboard + discovery pages | ✅ done |
-| 4. Daily briefing · 5. Notifications · 6. Trends | planned |
+| 4. Daily briefing | ✅ built and tested with a simulated model; cron → Workflow verified locally |
+| 5. Notifications · 6. Trends | planned |
 
 ### What works (Phase 1)
 
@@ -54,12 +55,24 @@ Server-rendered dashboard (Hono JSX, no frontend build), responsive, light/dark,
 
 Security: strict Content-Security-Policy (no inline scripts or styles), external links only for http(s) URLs with `rel="noopener noreferrer nofollow"`, all content escaped, bookmark writes accept same-origin JSON only. Dates display in `DISPLAY_TIMEZONE` (default `Asia/Kolkata`).
 
+### What works (Phase 4)
+
+Every evening at **20:30 IST** (cron `0 15 * * *`, UTC; India has no DST) the Worker starts one `BriefingWorkflow` instance per date (`briefing-YYYY-MM-DD`, so it can't run twice).
+
+- **Selection is deterministic code, not the model.** Candidates are discoveries with a source-confirmed publication date in the last 24 h, composite score ≥ `BRIEFING_MIN_SCORE` (6), confidence not low, and not in an earlier briefing. Highest score first, up to 7, at most 2 per organisation and 3 per category, and near-repeats of a story already chosen are skipped (≥3 shared topics, or ≥2 from the same organisation). Only if fewer than 5 qualify are unbriefed items from 24–48 h added; they are marked "From the previous day".
+- **Quiet days:** if nothing qualifies, the briefing is stored as *quiet* with a plain note, and no model call is made. Nothing is padded.
+- **Writing:** one call to `ANALYSIS_MODEL` writes, per item, why it matters, what's newly possible, what to learn and what to build, plus **The Build of the Day** and **The Big Picture**. The model sees only the stored analyses of the selected items. Code then enforces the rules: unknown ids are dropped; items the model skipped are filled from stored analysis; the Build of the Day must cite at least one of today's items; and the Big Picture needs ≥3 items and must cite ≥2 of them. It is labelled as analysis with links to the items it draws on.
+- **Fallbacks:** if the model returns unusable output, or Workers AI is still unreachable after the Workflow's retries (3, exponential from 2 min), the briefing is still published from stored analyses. It is labelled as such and has no Big Picture. If saving fails, the failure is recorded and visible on the page.
+- **Durable steps:** `select` → `generate` → `persist`, each retried separately, so a failure while saving never repeats the model call. Phase 5 adds `notify`.
+- **Output:** `/briefings` archive, `/briefings/:date` page, a banner on the Daily Radar, Markdown stored with each briefing (used for notifications in Phase 5), and JSON API.
+
 ### Verified vs not verified
 
-- ✅ 85 automated tests pass (Phase 1: 45; Phase 3: 10 — page rendering, escaping, CSP, filters, 404s, bookmarks incl. cross-origin rejection; Phase 2: 30 — model-output parsing and repair, evidence verification incl. fabricated quotes, scoring rules, prefilter, robots.txt, full triage → analysis → discovery pipeline, budgets, retries, stuck-item recovery, API); `tsc` is clean. Phase 2 tests use a **simulated** Workers AI binding.
+- ✅ 107 automated tests pass (Phase 4: 22 — selection caps, repeats, backfill only below 5, quiet day, candidate filters, hallucinated ids, Big Picture/Build of the Day reference rules, fallbacks, idempotency and regeneration, Workflow steps incl. retry and failure recording, cron instance ids, API and pages; Phase 1: 45; Phase 3: 10 — page rendering, escaping, CSP, filters, 404s, bookmarks incl. cross-origin rejection; Phase 2: 30 — model-output parsing and repair, evidence verification incl. fabricated quotes, scoring rules, prefilter, robots.txt, full triage → analysis → discovery pipeline, budgets, retries, stuck-item recovery, API); `tsc` is clean. Phase 2 tests use a **simulated** Workers AI binding.
 - ✅ Local run (`wrangler dev --local`) on the real GitHub items collected in Phase 1: the prefilter removed 6 patch releases, a triage batch of 10 was queued, and — with no AI available locally — the failed call was logged and the message retried rather than lost.
 - ✅ Dashboard checked in a real browser (Chromium) against synthetic demo data at desktop and phone widths, light and dark: no console or CSP errors, and the Save button round-trips to D1.
-- ⚠️ **Not yet run against real Workers AI.** Output quality, JSON-schema support of the chosen models, token usage and cost are unmeasured until the sample run below.
+- ✅ Phase 4 local run (`wrangler dev --local --test-scheduled`, demo data): firing the `0 15 * * *` cron started the real local Workflow instance `briefing-2026-12-14`. `select` picked 4 items from the last 24 h and backfilled 1 older item, leaving out a low-confidence item and one below the score threshold. Workers AI isn't available locally, so `generate` failed 4 times on the real retry schedule (2, 4, 8 min), then `generate-fallback` and `persist` published a briefing from stored analyses, labelled as such. Pages checked in Chromium (desktop and phone) with no console or CSP errors; the Radar banner links to it.
+- ⚠️ **Not yet run against real Workers AI.** This includes briefing writing quality. Output quality, JSON-schema support of the chosen models, token usage and cost are unmeasured until the sample run below.
 - ✅ Local end-to-end run with `wrangler dev`: cron → queue → consumer → D1. The four GitHub sources fetched **live** data (121 items, 18 cross-search duplicates detected); a second run inserted 0 new items and only refreshed star counts.
 - ⚠️ **RSS/arXiv/HN feed URLs are not yet verified live.** The development sandbox cannot reach those hosts, so connectors are tested against recorded-format fixtures. The first run on your machine or on Cloudflare will confirm each URL; any wrong URL shows on `/health` and is auto-paused, and can be fixed with `PATCH /api/admin/sources/:slug`.
 - ⚠️ Not deployed. Nothing has been provisioned on Cloudflare.
@@ -110,6 +123,9 @@ CI runs both on every push (`.github/workflows/ci.yml`).
 | `GET /api/discoveries/:slug` | – | Full discovery: 9 sections, scores + rationales, claims with quotes and verified flags, sources, tags, opportunities |
 | `GET /api/ai/usage?days=7` | – | Model calls, tokens and latency per day/stage/model |
 | `GET /api/bookmarks` · `PUT /api/bookmarks/:slug` `{note?}` · `DELETE /api/bookmarks/:slug` | same-origin | Saved discoveries |
+| `GET /api/briefings?limit=&offset=` | – | Briefing archive (date, status, item count, lead item, Build of the Day title) |
+| `GET /api/briefings/:date` | – | Full briefing: items, Build of the Day, Big Picture with references, Markdown |
+| `POST /api/admin/briefing` | Bearer | Run the briefing now, without the Workflow: `{windowEnd?: ISO time (default now), regenerate?: boolean}`. Costs one model call unless it's a quiet day. |
 | `POST /api/admin/analyze` | Bearer | `{itemIds: [..]}` analyse specific items now (skips triage), or `{maxTriageBatches, maxAnalyses}` run one pass even when `ANALYSIS_ENABLED=false`. Daily caps still apply. |
 
 Source types and their `config`:
@@ -146,6 +162,8 @@ npx wrangler queues create radar-analyze
 npx wrangler queues create radar-analyze-dlq
 ```
 
+Phase 4 adds a Workflow (`radar-briefing`), created automatically by `wrangler deploy`, and a second cron. Optionally set `PUBLIC_BASE_URL` in `wrangler.jsonc` to the dashboard URL so briefing links are absolute.
+
 **First real Workers AI run (small sample, recommended before enabling):**
 
 ```sh
@@ -153,7 +171,9 @@ npx wrangler queues create radar-analyze-dlq
 curl -X POST $URL/api/admin/analyze -H "authorization: Bearer $ADMIN_TOKEN" -H "content-type: application/json" -d '{"maxTriageBatches": 2}'
 # 2. deep-analyse up to 20 triaged items
 curl -X POST $URL/api/admin/analyze -H "authorization: Bearer $ADMIN_TOKEN" -H "content-type: application/json" -d '{"maxTriageBatches": 0, "maxAnalyses": 20}'
-# 3. inspect quality and cost
+# 3. a briefing from what was analysed (one model call)
+curl -X POST $URL/api/admin/briefing -H "authorization: Bearer $ADMIN_TOKEN" -H "content-type: application/json" -d '{}'
+# 4. inspect quality and cost
 curl $URL/api/discoveries?sort=recent
 curl $URL/api/ai/usage?days=1
 ```
@@ -172,12 +192,13 @@ Secrets are only ever stored with `wrangler secret put` (encrypted) or in a loca
 
 ```
 src/
-  index.ts              Worker entry: fetch (API), scheduled (cron), queue (consumer)
+  index.ts              Worker entry: fetch (API), scheduled (crons), queue (consumers), BriefingWorkflow export
   env.ts                Bindings and secrets
   api/routes.ts         Hono routes, zod validation, admin auth
   pipeline/collect.ts   Enqueue due sources, collect one source, queue consumer, retry policy
   pipeline/ingest.ts    Normalise, validate dates, dedupe, store
   pipeline/analysis.ts  Budgeted scheduling, triage/analysis queue consumer, recovery
+  briefing/             select (deterministic), generate (model + validation + fallback), store (D1, Markdown), run (Workflow + cron)
   ai/provider.ts        Workers AI calls: JSON schema, validation, repair, call log
   analysis/             prefilter, triage, analyze (prompt + schema), evidence, scoring, persist, article fetch
   sources/              Connector interface, registry, catalog, feed parser, connectors/

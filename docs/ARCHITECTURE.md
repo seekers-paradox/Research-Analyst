@@ -1,6 +1,6 @@
 # Daily Frontier Radar — Architecture & Implementation Plan
 
-Status: **Phases 0–3 implemented** (see README for what is verified). Original repository was empty, so this is a greenfield design.
+Status: **Phases 0–4 implemented** (see README for what is verified). Original repository was empty, so this is a greenfield design.
 
 ---
 
@@ -203,11 +203,11 @@ JSON API under `/api/*` (zod-validated query/body): `GET /api/discoveries`, `GET
 
 ## 8. Daily briefing & notifications
 
-**Selection (deterministic):** discoveries with source-confirmed `published_at` in the last 24 h, composite ≥ threshold, not previously briefed, max 2 per organisation and per category, up to 7. If fewer than 5 qualify, the briefing contains fewer — possibly a "quiet day" note with zero items. Nothing is padded.
+**Selection (deterministic):** discoveries with source-confirmed `published_at` in the last 24 h, composite ≥ threshold, not previously briefed, max 2 per organisation and 3 per category (the plan said 2; 3 was chosen so a day dominated by one category, e.g. AI agents, can still fill a 5–7 item briefing), near-repeats skipped, up to 7. Only if fewer than 5 qualify, unbriefed items from 24–48 h may be added (marked). Otherwise the briefing contains fewer — possibly a "quiet day" note with zero items. Nothing is padded.
 
 **Writing (LLM):** given only the selected discoveries' stored analyses, produce per item: what happened / why it matters / newly possible / what to learn / what to build; then **The Build of the Day** (one idea, chosen from stored opportunities or a combination of today's items) and **The Big Picture**. Output validated; every item links to its detail page and original sources.
 
-**Workflow steps:** `select` → `generate` → `validate` → `persist` → `notify(channel)` per channel. Delivery is idempotent via `deliveries UNIQUE(briefing_id, channel)`.
+**Workflow steps (implemented):** `select` → `generate` (model output validated in code; falls back to stored analyses when the model is unusable or unreachable) → `persist`; Phase 5 adds `notify(channel)` per channel. Delivery is idempotent via `deliveries UNIQUE(briefing_id, channel)`.
 
 **Notifications:** `Notifier` interface (`send(briefing): Promise<Result>`), one implementation per channel, selected by config. Credentials only as `wrangler secret`s (encrypted), never in `wrangler.toml`, the frontend, or Git. `.dev.vars` is git-ignored.
 

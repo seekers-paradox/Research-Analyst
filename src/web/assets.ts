@@ -166,6 +166,12 @@ main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 64px; }
 .section p:last-child, .section ul:last-child { margin-bottom: 0; }
 .section ul { padding-left: 1.2em; margin: 0 0 0.75em; }
 .section li { margin: 4px 0; }
+.briefing-items { list-style: none; padding: 0; margin: 0 0 12px; }
+.briefing-head { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 14px; align-items: start; margin-bottom: 8px; }
+.briefing-item h2 a { color: var(--text); }
+.bod dt { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 10px; }
+.bod dd { margin: 2px 0 0; }
+.briefing-row { grid-template-columns: 56px minmax(0, 1fr); }
 .claim { margin-bottom: 10px; }
 .quote { display: block; margin-top: 6px; padding: 6px 10px; border-left: 3px solid var(--good); background: var(--surface-2); color: var(--muted); font-size: 13.5px; border-radius: 0 6px 6px 0; }
 .label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin: 12px 0 4px; }

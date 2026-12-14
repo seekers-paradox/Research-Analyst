@@ -6,9 +6,12 @@
   "compatibility_flags": ["nodejs_compat"],
   "observability": { "enabled": true },
 
-  // Collection tick. Only sources whose poll interval has elapsed are enqueued.
-  // Cron is UTC. The daily briefing (0 15 * * * = 20:30 IST) is added in Phase 4.
-  "triggers": { "crons": ["*/30 * * * *"] },
+  // Cron is UTC.
+  //   */30 * * * *  collection + analysis tick (only sources whose poll interval has elapsed)
+  //   0 15 * * *    daily briefing = 20:30 IST (India has no DST, so this never shifts)
+  "triggers": { "crons": ["*/30 * * * *", "0 15 * * *"] },
+
+  "workflows": [{ "name": "radar-briefing", "binding": "BRIEFING_WORKFLOW", "class_name": "BriefingWorkflow" }],
 
   "d1_databases": [
     {
@@ -71,7 +74,12 @@
     // Minimum triage priority (0-10) for deep analysis.
     "TRIAGE_MIN_PRIORITY": "5",
     // Items published longer ago than this are not analysed.
-    "ANALYSIS_MAX_AGE_DAYS": "14"
+    "ANALYSIS_MAX_AGE_DAYS": "14",
+
+    // ── Daily briefing (Phase 4) ──
+    "BRIEFING_MIN_SCORE": "6",
+    // Public dashboard URL for absolute links in briefings, e.g. "https://radar.example.workers.dev".
+    "PUBLIC_BASE_URL": ""
   }
   // Secrets (set with `wrangler secret put`, never committed):
   //   ADMIN_TOKEN   – bearer token for /api/admin/*

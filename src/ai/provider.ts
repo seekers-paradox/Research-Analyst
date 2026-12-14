@@ -6,7 +6,7 @@ export interface AiRunner {
   run(model: string, inputs: Record<string, unknown>): Promise<unknown>;
 }
 
-export type Stage = "triage" | "analysis";
+export type Stage = "triage" | "analysis" | "briefing";
 
 export interface ChatMessage {
   role: "system" | "user" | "assistant";

@@ -15,6 +15,9 @@ import {
 import type { Env } from "../env";
 import { CSS, JS } from "./assets";
 import { CATEGORY_LABELS, type PageContext } from "./components";
+import { getBriefing, listBriefings } from "../briefing/store";
+import { briefingDate } from "../briefing/select";
+import { BriefingArchivePage, BriefingPage } from "./briefing-pages";
 import { DetailPage, ListPage, NotFoundPage, OpportunitiesPage, RadarPage, TrendsPage } from "./pages";
 
 type AppEnv = { Bindings: Env };
@@ -101,14 +104,16 @@ export function registerWebRoutes(app: Hono<AppEnv>) {
       windowHours = 72;
       pool = await listDiscoveries(db, baseQuery({ since: new Date(now.getTime() - 72 * 3600_000).toISOString(), limit: 60 }));
     }
-    const [stats, opportunities, signals, breakthroughs] = await Promise.all([
+    const today = briefingDate(now, ctx.timeZone);
+    const [stats, opportunities, signals, breakthroughs, briefing] = await Promise.all([
       radarStats(db, now),
       listOpportunities(db, { limit: 4, offset: 0 }),
       topicSignals(db, 14, now),
       listDiscoveries(db, baseQuery({ breakthrough: "true", since: new Date(now.getTime() - 30 * 86400_000).toISOString(), sort: "recent", limit: 4 })),
+      db.prepare("SELECT date, status, item_count AS itemCount FROM briefings WHERE date = ?").bind(today).first<{ date: string; status: string; itemCount: number }>(),
     ]);
     return c.html(
-      <RadarPage ctx={ctx} items={diversify(pool, RADAR_PER_ORG_CAP, RADAR_SIZE)} windowHours={windowHours} stats={stats} opportunities={opportunities} signals={signals} breakthroughs={breakthroughs} />,
+      <RadarPage ctx={ctx} items={diversify(pool, RADAR_PER_ORG_CAP, RADAR_SIZE)} windowHours={windowHours} stats={stats} opportunities={opportunities} signals={signals} breakthroughs={breakthroughs} briefing={briefing} />,
     );
   });
 
@@ -219,6 +224,20 @@ export function registerWebRoutes(app: Hono<AppEnv>) {
     return c.html(
       <OpportunitiesPage ctx={ctxOf(c)} items={items} difficulty={q.difficulty} type={q.type} moreHref={moreHref("/opportunities", q.page, items.length, { difficulty: q.difficulty, type: q.type })} />,
     );
+  });
+
+  // ── Daily Briefing ──
+  app.get("/briefings", async (c) => {
+    const { page } = PageQuery.parse(c.req.query());
+    const rows = await listBriefings(c.env.DB, PAGE_SIZE + 1, (page - 1) * PAGE_SIZE);
+    const moreHref = rows.length > PAGE_SIZE ? `/briefings?page=${page + 1}` : null;
+    return c.html(<BriefingArchivePage ctx={ctxOf(c)} rows={rows.slice(0, PAGE_SIZE)} moreHref={moreHref} />);
+  });
+
+  app.get("/briefings/:date{\\d{4}-\\d{2}-\\d{2}}", async (c) => {
+    const b = await getBriefing(c.env.DB, c.req.param("date"));
+    if (!b) return htmlNotFound(c);
+    return c.html(<BriefingPage ctx={ctxOf(c)} b={b} />);
   });
 
   app.get("/trends", async (c) => c.html(<TrendsPage ctx={ctxOf(c)} signals={await topicSignals(c.env.DB, 21)} />));

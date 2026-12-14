@@ -4,6 +4,7 @@ import { isHttpUrl } from "../lib/url";
 
 export const NAV = [
   { href: "/", label: "Daily Radar" },
+  { href: "/briefings", label: "Daily Briefing" },
   { href: "/breakthroughs", label: "Breakthroughs" },
   { href: "/trends", label: "Emerging Trends" },
   { href: "/opportunities", label: "Build Opportunities" },

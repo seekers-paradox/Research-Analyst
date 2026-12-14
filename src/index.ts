@@ -1,10 +1,13 @@
 import { buildApp } from "./api/routes";
+import { startScheduledBriefing } from "./briefing/run";
 import { finishJob, pruneJobs, startJob } from "./db/jobs";
 import { syncCatalog } from "./db/sources";
 import type { Env } from "./env";
 import { errorMessage, log } from "./lib/log";
 import { handleAnalyzeBatch, scheduleAnalysis, type AnalyzeMessage } from "./pipeline/analysis";
 import { enqueueDueSources, handleCollectBatch, type CollectMessage } from "./pipeline/collect";
+
+export { BriefingWorkflow } from "./briefing/run";
 
 const app = buildApp();
 
@@ -35,6 +38,8 @@ export default {
   async scheduled(controller, env, ctx) {
     if (controller.cron === "*/30 * * * *") {
       ctx.waitUntil(runScheduledCollection(env, new Date(controller.scheduledTime)));
+    } else if (controller.cron === "0 15 * * *") {
+      ctx.waitUntil(startScheduledBriefing(env, new Date(controller.scheduledTime)));
     } else {
       log("warn", "unknown cron", { cron: controller.cron });
     }

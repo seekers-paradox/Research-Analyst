@@ -1,4 +1,5 @@
 import type { Child, FC } from "hono/jsx";
+import { BriefingBanner } from "./briefing-pages";
 import type { DiscoveryDetail, DiscoverySummary, OpportunityRow, RadarStats, TopicSignal } from "../db/discoveries";
 import {
   Badges,
@@ -31,7 +32,8 @@ export const RadarPage: FC<{
   opportunities: OpportunityRow[];
   signals: TopicSignal[];
   breakthroughs: DiscoverySummary[];
-}> = ({ ctx, items, windowHours, stats, opportunities, signals, breakthroughs }) => (
+  briefing?: { date: string; status: string; itemCount: number } | null;
+}> = ({ ctx, items, windowHours, stats, opportunities, signals, breakthroughs, briefing }) => (
   <Layout title="Daily Radar" path="/" ctx={ctx}>
     <PageHead title="Daily Radar" lede="The most important developments from the last 24 hours, ranked by novelty and technical substance rather than popularity." />
     <div class="stats">
@@ -42,6 +44,7 @@ export const RadarPage: FC<{
     </div>
     <div class="grid">
       <section aria-label="Top discoveries">
+        <BriefingBanner b={briefing ?? null} />
         {windowHours > 24 && items.length ? (
           <p class="notice">Nothing meaningful was analysed in the last 24 hours, so this shows the last {windowHours / 24} days.</p>
         ) : null}

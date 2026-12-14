@@ -8,6 +8,9 @@ import { aiUsage, DiscoveryListQuerySchema, getDiscovery, listDiscoveries } from
 import { queueItemsForAnalysis, readAnalysisConfig, scheduleAnalysis } from "../pipeline/analysis";
 import { enqueueDueSources } from "../pipeline/collect";
 import { htmlNotFound, registerWebRoutes } from "../web/routes";
+import { runBriefing } from "../briefing/run";
+import { getBriefing, listBriefings } from "../briefing/store";
+import type { AiRunner } from "../ai/provider";
 import { SOURCE_CATEGORIES, SOURCE_TYPES, type SourceRow } from "../sources/types";
 
 type AppEnv = { Bindings: Env };
@@ -93,6 +96,14 @@ const UpdateSourceSchema = z
   .strict();
 
 const CollectSchema = z.object({ slugs: z.array(slugSchema).max(100).optional(), force: z.boolean().default(false) }).strict();
+
+const BriefingRunSchema = z
+  .object({
+    /** End of the 24 h window (ISO). The briefing date is its calendar date in DISPLAY_TIMEZONE. */
+    windowEnd: z.iso.datetime({ offset: true }).optional(),
+    regenerate: z.boolean().optional(),
+  })
+  .strict();
 
 const AnalyzeSchema = z
   .object({
@@ -199,6 +210,18 @@ export function buildApp() {
     });
   });
 
+  app.get("/api/briefings", async (c) => {
+    const q = parse(z.object({ limit: z.coerce.number().int().min(1).max(100).default(30), offset: z.coerce.number().int().min(0).default(0) }), c.req.query());
+    return c.json({ briefings: await listBriefings(c.env.DB, q.limit, q.offset) });
+  });
+
+  app.get("/api/briefings/:date", async (c) => {
+    const date = c.req.param("date");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return c.json({ error: "invalid_request", message: "date must be YYYY-MM-DD" }, 400);
+    const b = await getBriefing(c.env.DB, date);
+    return b ? c.json({ briefing: b }) : c.json({ error: "not_found" }, 404);
+  });
+
   app.get("/api/runs", async (c) => {
     const limit = parse(z.coerce.number().int().min(1).max(200).default(50), c.req.query("limit"));
     const { results } = await c.env.DB.prepare("SELECT * FROM job_runs ORDER BY id DESC LIMIT ?").bind(limit).all();
@@ -249,6 +272,14 @@ export function buildApp() {
     if (b.itemIds) return c.json(await queueItemsForAnalysis(c.env, b.itemIds), 202);
     const result = await scheduleAnalysis(c.env, new Date(), { force: true, maxTriageBatches: b.maxTriageBatches ?? 1, maxAnalyses: b.maxAnalyses ?? 0 });
     return c.json(result, 202);
+  });
+
+  // Runs the briefing synchronously (no Workflow). windowEnd defaults to now;
+  // regenerate replaces an existing ready/quiet briefing for that date.
+  app.post("/api/admin/briefing", async (c) => {
+    const b = parse(BriefingRunSchema, await jsonBody(c));
+    const result = await runBriefing(c.env, c.env.AI as unknown as AiRunner, { windowEnd: b.windowEnd ?? new Date().toISOString(), regenerate: b.regenerate });
+    return c.json(result);
   });
 
   app.post("/api/admin/catalog/sync", async (c) => c.json({ inserted: await syncCatalog(c.env.DB) }));
