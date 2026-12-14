@@ -1,16 +1,26 @@
 {
- "title": "TITLE (under 60 chars, a question or a pain point)",
+ "title": "Where did my evening go? (TEMPLATE: replace)",
  "slug": "my-short",
- "tail": 3.2,
  "rate": "+6%",
+ "tail": 2.4,
  "music": "bgm-fluffing-a-duck",
- "music_volume": 0.32,
- "cover_t": 1.0,
- "cover_y": 240,
- "cover_text": "BIG HOOK\nTWO LINES",
- "description": "Line 1: the problem.\nLine 2: the fix.",
+ "music_volume": 0.3,
+ "tts": {
+  "provider": "edge",
+  "model": "eleven_multilingual_v2",
+  "voices": {
+   "main": "PASTE_ELEVENLABS_VOICE_ID_FOR_MAIN",
+   "friend": "PASTE_ELEVENLABS_VOICE_ID_FOR_FRIEND"
+  }
+ },
+ "cover_t": 4.6,
+ "cover_text": "Where did\nit go?",
+ "cover_y": 230,
+ "description": "Line 1: the relatable problem.\nLine 2: the one-sentence fix.",
  "hashtags": [
-  "shorts"
+  "shorts",
+  "productivity",
+  "animation"
  ],
  "pinned_comment": "A question for viewers?",
  "lines": [
@@ -18,15 +28,29 @@
    "shot": 1,
    "speaker": "main",
    "voice": "en-US-AndrewNeural",
-   "at": 0.35,
-   "text": "Hook line: the relatable problem."
+   "at": 0.3,
+   "text": "Just one quick scroll."
   },
   {
    "shot": 2,
+   "speaker": "main",
+   "voice": "en-US-AndrewNeural",
+   "at": 4.4,
+   "text": "Wait... where did my evening go?!"
+  },
+  {
+   "shot": 3,
    "speaker": "friend",
    "voice": "en-US-ChristopherNeural",
-   "at": 3.0,
-   "text": "The fix, in one sentence."
+   "at": 7.6,
+   "text": "Phone in the drawer. Two minutes. Go."
+  },
+  {
+   "shot": 3,
+   "speaker": "main",
+   "voice": "en-US-AndrewNeural",
+   "at": 10.6,
+   "text": "Okay. Starting now."
   }
  ]
 }

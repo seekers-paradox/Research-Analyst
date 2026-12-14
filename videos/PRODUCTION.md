@@ -1,15 +1,17 @@
 # Shorts production guide (free tools only)
 
+> Agents (and people) building a new Short: follow `videos/AGENT_GUIDE.md`. This file holds the channel and production notes.
+
 ## Make a new Short
-1. `cp -r videos/_template videos/short02-<topic>`
+1. `python3 videos/make.py new short02-<topic>` (copies `videos/_template`, a working 3-shot example).
 2. Write `script.json`:
    - **Dialogue lines:** `speaker` is `main` or `friend`. `at` is the earliest start time in seconds.
    - **Publishing fields:** `title`, `description`, `hashtags`, `cover_t` / `cover_text`, `music`.
 3. Run `python3 videos/make.py short02-<topic> --only voice` to get exact word timings in `audio/chapter_timings.json`.
 4. Edit `render.py`:
    - **Acting keys:** pose, emotion, `x` walks, `r_target` reaches, `r_prop`, `hop`.
-   - **Overlays:** `title_card`, `checklist`, `timer`, `end_card`.
-   - **Camera:** `E.cam(...)`.
+   - **Effects (`lib/ink_fx.py`):** `card`, `end_card`, `wipe`, `speed_lines`, `dim`, `phone_insert`, `countdown`, `note`, `impact`, ...
+   - **Camera:** `cut(t, x, y, zoom)` / `push(t, x, y, zoom, dur)`.
    - **Sound:** `SFX`.
    - **Timing:** anchor every beat to a word with `w(shot, 'word', nth)`, so the acting stays in sync when you change the script.
 5. Check stills: `python3 render.py --safe --frames 1,5,10`. The red zones are covered by the YouTube Shorts UI, so keep text out of them.
@@ -39,7 +41,9 @@
 | `color_world.py` | Colour cartoon look: filled characters, sets (`living_room`, `bedroom`, with day/night sky), title cards, timer, checklist, end card, word-by-word captions in the safe zone, parallel render |
 | `toon.py` | Posing/acting engine shared by both looks, plus the filled cartoon body (alternative look): bean torso with shoulders, neck, curved tapered limbs, mitten hands (open/fist/point/hold), big eyes and filled mouths. Asymmetric pose library with hands reaching body points (chin, cheeks, hips). Hands travel in straight lines while elbows turn smoothly to their new side (outward and downward for hands in front of the body), follow-through, idle sway, talk gestures, planted-feet walk. See `lib/toon_pose_sheet.png` |
 | `stickman_rig.py` | Acting rig: 25+ poses (incl. sit / read), 16 emotions, IK reaching, props, walk cycle, lip sync, hops |
-| `narrate_dialogue.py` | Multi-voice dialogue with Edge TTS, with word timings tagged by speaker |
+| `ink_fx.py` | Shared story effects for the ink look: cuts/pushes, wipes, cards, end card, speed lines, dimming, phone insert, timers, notes, mug, impact burst, SFX patterns |
+| `storyboard.py` | Storyboard sheets drawn with the real engine (panel helpers + page layout) |
+| `narrate_dialogue.py` | Multi-voice dialogue: Edge TTS (free) or ElevenLabs (`tts.provider`), word timings tagged by speaker, per-line cache |
 | `b9engine.py` | Whiteboard (B9) look and shared timing/camera |
 
 ## Channel identity (keep consistent)
@@ -58,4 +62,4 @@
 - **Font:** Fredoka (SIL OFL), license in `assets/fonts`.
 - **Music:** Kevin MacLeod, CC BY 4.0. Attribution is required; `UPLOAD.md` includes it.
 - **Sound effects:** CC0.
-- **Voices:** Microsoft Edge TTS (free online service, no API key). Disclose synthetic voices when YouTube asks about altered or synthetic content.
+- **Voices:** Microsoft Edge TTS (free online service, no API key), or ElevenLabs (API key in `ELEVENLABS_API_KEY`). Check your ElevenLabs plan's terms; as far as we know, the free tier requires attribution and is non-commercial. `UPLOAD.md` names the voice provider. Disclose synthetic voices when YouTube asks about altered or synthetic content.

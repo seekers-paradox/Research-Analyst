@@ -4,6 +4,8 @@
     python3 videos/make.py short01-two-minute-rule            # voices (if script changed) -> render -> mix -> QA -> cover -> metadata
     python3 videos/make.py short01-two-minute-rule --only mix,qa
 
+    python3 videos/make.py new short02-my-idea                # start a new Short from videos/_template
+
 Project folder needs script.json (dialogue lines + publishing fields) and render.py (scene).
 script.json publishing fields: title, music, cover_t, cover_text, description, hashtags, slug.
 Outputs in <project>/out/: <slug>.mp4, cover.png, qa.json, and <project>/UPLOAD.md.
@@ -49,6 +51,19 @@ def sfx_credits(used):
 FONT = os.path.join(VIDEOS, 'assets/fonts/Fredoka.ttf')
 
 
+def load_dotenv():
+    """Read KEY=VALUE lines from <repo>/.env (git-ignored) into the environment, e.g. ELEVENLABS_API_KEY=...
+    Variables already set in the environment win."""
+    p = os.path.join(VIDEOS, '..', '.env')
+    if not os.path.exists(p):
+        return
+    for ln in open(p, encoding='utf-8'):
+        ln = ln.strip()
+        if ln and not ln.startswith('#') and '=' in ln:
+            k, v = ln.split('=', 1)
+            os.environ.setdefault(k.strip().removeprefix('export ').strip(), v.strip().strip('"').strip("'"))
+
+
 def sh(cmd, **kw):
     print('  $', ' '.join(str(c) for c in cmd)[:160])
     return subprocess.run(cmd, check=True, **kw)
@@ -81,7 +96,10 @@ def music_credit(track_id):
 # ---------------------------------------------------------------- steps
 def step_voice(P, S, force=False):
     tim = os.path.join(P, 'audio/chapter_timings.json')
-    if not force and os.path.exists(tim) and os.path.getmtime(tim) > os.path.getmtime(os.path.join(P, 'script.json')):
+    want_eleven = S.get('tts', {}).get('provider') == 'elevenlabs' and os.environ.get('ELEVENLABS_API_KEY')
+    have = json.load(open(tim)).get('tts', ['edge']) if os.path.exists(tim) else []
+    if (not force and os.path.exists(tim) and os.path.getmtime(tim) > os.path.getmtime(os.path.join(P, 'script.json'))
+            and not (want_eleven and 'elevenlabs' not in have)):
         print('  voices up to date')
         return
     env = dict(os.environ, SSL_CERT_FILE=os.environ.get('SSL_CERT_FILE', '/root/.ccr/ca-bundle.crt'))
@@ -199,6 +217,9 @@ def step_meta(P, S):
     tracks = list(dict.fromkeys(tracks))
     music_txt = '\n'.join('Music: ' + (music_credit(tr) or tr) for tr in tracks)
     sfx_txt = sfx_credits([k for k, _, _ in ev.get('sfx', [])]) or SFX_CREDIT
+    tim = os.path.join(P, 'audio/chapter_timings.json')
+    used = json.load(open(tim)).get('tts', ['edge']) if os.path.exists(tim) else ['edge']
+    voice_txt = 'Voices: ' + ' and '.join({'elevenlabs': 'ElevenLabs', 'edge': 'Microsoft Edge text-to-speech'}[u] for u in used) + '.'
     tags = ' '.join('#' + h.lstrip('#') for h in S.get('hashtags', []))
     desc = S.get('description', '').strip()
     md = f"""# Upload sheet: {S['title']}
@@ -217,7 +238,7 @@ def step_meta(P, S):
 {music_txt}
 (Music trimmed and mixed under dialogue.)
 {sfx_txt}
-Voices: Microsoft Edge text-to-speech.
+{voice_txt}
 
 ## Settings checklist
 - Made for kids: **No** (unless you decide otherwise)
@@ -229,7 +250,26 @@ Voices: Microsoft Edge text-to-speech.
     print('  wrote UPLOAD.md')
 
 
+def new_project(name):
+    """Copy videos/_template to videos/<name> (a working 3-shot example to edit)."""
+    import shutil
+    if not re.fullmatch(r'[a-z0-9][a-z0-9-]*', name):
+        sys.exit('name: lowercase letters, digits and dashes, e.g. short02-phone-trap')
+    dst = os.path.join(VIDEOS, name)
+    if os.path.exists(dst):
+        sys.exit(f'{dst} already exists')
+    shutil.copytree(os.path.join(VIDEOS, '_template'), dst, ignore=shutil.ignore_patterns('audio', 'out', 'events.json', 'UPLOAD.md', '__pycache__', '*.png'))
+    sp = os.path.join(dst, 'script.json')
+    S = json.load(open(sp))
+    S['slug'] = name
+    json.dump(S, open(sp, 'w'), indent=1, ensure_ascii=False)
+    print(f'created {dst}\nnext: write storyboard/STORY.md, then edit script.json, storyboard/make_storyboard.py and render.py')
+
+
 def main():
+    if len(sys.argv) == 3 and sys.argv[1] == 'new':
+        return new_project(sys.argv[2])
+    load_dotenv()
     ap = argparse.ArgumentParser()
     ap.add_argument('project')
     ap.add_argument('--only', default='voice,render,mix,qa,cover,meta')
@@ -241,6 +281,7 @@ def main():
     S.setdefault('slug', os.path.basename(P.rstrip('/')))
     steps = a.only.split(',')
     t0 = time.time()
+    qa_ok = True
     for st in ('voice', 'render', 'mix', 'qa', 'cover', 'meta'):
         if st not in steps:
             continue
@@ -252,7 +293,7 @@ def main():
         elif st == 'mix':
             step_mix(P, S)
         elif st == 'qa':
-            ok = step_qa(P, S)
+            ok = qa_ok = step_qa(P, S)
             if not ok:
                 print('  QA FAILED: see out/qa.json')
         elif st == 'cover':
@@ -261,6 +302,8 @@ def main():
             step_meta(P, S)
     # out/video_silent.mp4 is kept (git-ignored) so the audio can be re-mixed without re-rendering
     print(f'done in {time.time() - t0:.0f}s')
+    if not qa_ok:
+        sys.exit(1)
 
 
 if __name__ == '__main__':
